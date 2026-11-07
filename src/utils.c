@@ -2,13 +2,14 @@
 #include <string.h>
 #include "utils.h" //структура utils.h
 
-void my_pause(void) {                                                                                        // пауза между выбором и меню
+void my_pause(void) {                  // пауза между выбором и меню
     getchar();
     getchar();
     printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
 }
 
-void load__item_names(char item_names[][32]) {                                                                              //функция для предметов
+
+void load__item_names(char item_names[][32]) {           //функция для предметов
     FILE *file = fopen("items.txt", "r"); //Открывать файл в формате r - read
     if (file == NULL) {
         printf("Пустой/не найден items.txt, Стандартные значение приняты");
@@ -40,4 +41,35 @@ void load__item_names(char item_names[][32]) {                                  
         id++; //прибавка к счётчику
     }
     fclose(file);
+}
+
+
+void show_time(GameTime *t) {                      //1 пункт меню - ВРЕМЯ(функция принимает указатель на gametime коробку)
+    printf("Текущее время: День %d, %d:00\n", (*t).day, (*t).hour); //вывод времени
+}
+
+
+int wait_time(GameTime *t, int hours) {             //2 пункт меню
+    if (hours <= 0) {
+        printf("Неверный ввод часов\n");
+        return 0; // защита при минус значениях
+    }
+
+    int new_hour = (*t).hour + hours;
+    int new_day = (*t).day;
+
+    while (new_hour >= 24) {
+        new_hour -= 24;
+        new_day++; // смена дня при часов>24
+    }
+
+    if (new_day > (*t).day && new_hour >= 2) { //если 2 часа ночи или больше
+        printf("Время %d:00. Ночью фермер хочет спать...\n", new_hour);
+        return 0;
+    }
+
+    (*t).hour = new_hour;
+    (*t).day = new_day;
+    printf("Вы прождали %d часов. Стало: День %d, %d:00\n", hours, (*t).day, (*t).hour);
+    return 1;
 }

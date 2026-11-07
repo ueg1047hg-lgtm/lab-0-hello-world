@@ -4,4 +4,12 @@
 void my_pause(void); //пауза
 void load__item_names(char item_names[][32]); //функция выгрузки предметов
 
+typedef struct {
+    int day;   // текущий день
+    int hour;  // текущее время
+} GameTime;
+
+void show_time(GameTime *t);
+int wait_time(GameTime *t, int hours);
+
 #endif
