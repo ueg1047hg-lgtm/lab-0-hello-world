@@ -1,0 +1,43 @@
+#include <stdio.h>
+#include <string.h>
+#include "utils.h" //структура utils.h
+
+void my_pause(void) {                                                                                        // пауза между выбором и меню
+    getchar();
+    getchar();
+    printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+}
+
+void load__item_names(char item_names[][32]) {                                                                              //функция для предметов
+    FILE *file = fopen("items.txt", "r"); //Открывать файл в формате r - read
+    if (file == NULL) {
+        printf("Пустой/не найден items.txt, Стандартные значение приняты");
+        strcpy(item_names[0], "Пусто"); //стандартные значения
+        strcpy(item_names[1], "Дерево");
+        strcpy(item_names[2], "Камень");
+        strcpy(item_names[3], "Семена");
+        strcpy(item_names[4], "Мотыга");
+        strcpy(item_names[5], "Огниво");
+        strcpy(item_names[6], "Часы");
+        strcpy(item_names[7], "Компас");
+        strcpy(item_names[8], "Карта");
+        strcpy(item_names[9], "Рюкзак");
+        return;
+    }
+    char line[256]; //строка одна из 256 символов
+    int id = 0; //счётчик
+    while (fgets(line, sizeof(line), file) != NULL && id < 10) { //пока строка есть(не ничего) И айди<10
+        line[strcspn(line, "\n")] = '\0'; //убираем \n
+        int file_id; //файл id
+        char name[32]; //для имени предмета  до 31символа
+        if (sscanf(line, "%d %31[^\n]", &file_id, name) == 2) { //читаем два значения(число - пробел - название предмета), если их 2, то
+            if (file_id >= 0 && file_id < 10) { //если айди в поле, то
+                strcpy(item_names[file_id], name); //копируем имя в нужный айди
+            }
+        } else {
+            strcpy(item_names[id], line); //иначе кладём линию
+        }
+        id++; //прибавка к счётчику
+    }
+    fclose(file);
+}
