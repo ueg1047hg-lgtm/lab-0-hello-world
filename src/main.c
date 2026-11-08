@@ -18,6 +18,8 @@ void menu(Player *hero) {                                              //фун�
     printf("  [6] Очистка мусора\n");
     printf("  [7] Поиск предмета по названию\n");
     printf("  [8] Записать состояние в дневник\n");
+    printf("  [9] Отдых (Лечь спать)\n");
+    printf("  [10] Доска объявлений\n");
 }
 
 int main() {                 
@@ -39,7 +41,7 @@ int main() {
             my_pause();
             continue;
         } //защита от дурака
-        if (pick >8 || pick <0) {
+        if (pick >10 || pick <0) {
             printf("Неверный пункт, введите заново\n");
             my_pause();
             continue;
@@ -96,6 +98,16 @@ int main() {
 
             case 8: //запись в дневник
                 write_diary(&time, hero, item_names);
+                my_pause();
+                break;
+                
+            case 9: //отдых
+                sleep_time(&time, hero);
+                my_pause();
+                break;
+
+            case 10: //доска объявлений
+                bulletin_board(&time, hero, item_names);
                 my_pause();
                 break;
         }

@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "utils.h" //структура utils.h
 
 void my_pause(void) {                  // пауза между выбором и меню
@@ -111,4 +112,89 @@ void write_diary(GameTime *t, Player *p, char item_names[][32]) {
         const char *name = item_names[id];
         printf(" Слот %d: %s (id=%d), x%d\n", i, name, id, count);
     }
+}
+
+
+void sleep_time(GameTime *t, Player *p) {
+    if (p == NULL) {
+        printf("ОШИБКА: Персонажа нет...\n");
+        return;
+    }
+    (*t).day += 1;
+    (*t).hour = 8;
+    (*p).hp = (*p).max_hp;
+    (*p).stamina = (*p).max_stamina;
+    
+    printf("Вы выспались. День %d, 8:00.\n", (*t).day);
+    printf("Здоровье и выносливость восстановлены!\n");
+}
+
+
+void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {
+    if (p == NULL) {
+        printf("ОШИБКА: Персонажа нет...\n");
+        return;
+    }
+
+    FILE *in = fopen("input.txt", "r");
+    if (in == NULL) {
+        printf("Ошибка: не удалось открыть input.txt\n");
+        return;
+    }
+    FILE *out = fopen("output.txt", "w");
+    if (out == NULL) {
+        printf("Ошибка: не удалось открыть output.txt\n");
+        fclose(in);
+        return;
+    }
+    char line[256];
+    printf("Активные квесты (день %d): \n", (*t).day);
+    fprintf(out, "Активные квесты (день %d): \n", (*t).day);
+    
+    while (fgets(line, sizeof(line), in)) {
+        line[strcspn(line, "\n")] = '\0';
+        if (line[0] == '\0') {
+            continue;
+        }
+        char *day_str = strtok(line, "|");
+        char *author  = strtok(NULL, "|");
+        char *item    = strtok(NULL, "|");
+        char *reward  = strtok(NULL, "|");
+
+        if (day_str == NULL || author == NULL || item == NULL || reward == NULL) {
+            continue;
+        }
+        int day = atoi(day_str);
+        if (day > (*t).day) continue;
+        
+        int item_id = 99999999;
+        for (int i = 0; i < MAX_ITEMS; i++) {
+            if (strcmp(item_names[i], item) == 0) {
+                item_id = i;
+                break;
+            }
+        }
+        int have = 0;
+        if (item_id != 99999999) {
+            for (int i = 0; i < MAX_ITEMS; i++) {
+                if ((*p).inventory_id[i] == item_id && (*p).inventory[i] > 0) {
+                    have = 1;
+                    break;
+                }
+            }
+        }
+        const char *status;
+        if (have == 1) {
+            status = "ГОТОВО К СДАЧЕ";
+        }
+        else {
+            status = "В ПРОЦЕССЕ";
+        }
+        printf("День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status);
+        fprintf(out, "День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status);
+    }
+    fclose(in);
+    fclose(out);
+    printf("\n");
+    printf("Результат записан в output.txt\n");
 }
