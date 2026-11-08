@@ -18,5 +18,10 @@ typedef struct { //коробка игрока
 Player* create_player(void); //объявили функцию создания
 void delete_player(Player *p); //объявили функцию удаления
 void show_card(Player *p, char item_names[][32]); //объявили функцию показа карточки
+void show_inventory(Player *p, char item_names[][32]); //3 пункт меню
+void put_item(Player *p); //4 пункт меню
+void drop_item(Player *p); //5 пункт меню
+void clear_trash(Player *p); //6 пункт меню
+void search_n_name(Player *p, char item_names[][32]); //7 пункт меню
 
 #endif

@@ -73,3 +73,42 @@ int wait_time(GameTime *t, int hours) {             //2 пункт меню
     printf("Вы прождали %d часов. Стало: День %d, %d:00\n", hours, (*t).day, (*t).hour);
     return 1;
 }
+
+
+void write_diary(GameTime *t, Player *p, char item_names[][32]) {
+    if (p == NULL) {
+        printf("ОШИБКА: Персонажа нет...\n");
+        return;
+    }
+
+    FILE *file = fopen("diary.txt", "a");
+    if (file == NULL) {
+        printf("Не смог открыть дневник\n");
+        return;
+    }
+
+    fprintf(file, "%s\n", (*p).name);
+    fprintf(file, "День %d, %d:00\n", (*t).day, (*t).hour);
+    fprintf(file, "Инвентарь:\n");
+
+    for (int i = 0; i < MAX_ITEMS; i++) {
+        int id = (*p).inventory_id[i];
+        int count = (*p).inventory[i];
+        const char *name = item_names[id];
+        fprintf(file, " Слот %d: %s (id=%d), x%d\n", i, name, id, count);
+    }
+    fprintf(file, "\n");
+    fclose(file);
+
+    printf("Запись сделана в дневник\n");
+
+    printf("%s\n", (*p).name);
+    printf("День %d, %d:00\n", (*t).day, (*t).hour);
+    printf("Инвентарь:\n");
+    for (int i = 0; i < MAX_ITEMS; i++) {
+        int id = (*p).inventory_id[i];
+        int count = (*p).inventory[i];
+        const char *name = item_names[id];
+        printf(" Слот %d: %s (id=%d), x%d\n", i, name, id, count);
+    }
+}

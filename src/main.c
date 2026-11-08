@@ -12,6 +12,12 @@ void menu(Player *hero) {                                              //фун�
     printf("  [0] Выход\n");
     printf("  [1] Посмотреть на часы\n");
     printf("  [2] Промотать время\n");
+    printf("  [3] Посмотреть инвентарь\n");
+    printf("  [4] Положить предмет в слот\n");
+    printf("  [5] Выбросить предмет\n");
+    printf("  [6] Очистка мусора\n");
+    printf("  [7] Поиск предмета по названию\n");
+    printf("  [8] Записать состояние в дневник\n");
 }
 
 int main() {                 
@@ -20,7 +26,7 @@ int main() {
     SetConsoleOutputCP(65001); //русский язык
     char item_names[10][32]; //массив создали
     load__item_names(item_names); //загрузка название предметов
-    Player *hero = create_player(); //создали игрока (имя спрашивается внутри)
+    Player *hero = create_player(); //создали игрока
     GameTime time = {1, 8}; //создали коробку со временем
 
     int pick = -1; //ввели выбор
@@ -33,7 +39,7 @@ int main() {
             my_pause();
             continue;
         } //защита от дурака
-        if (pick >2 || pick <0) {
+        if (pick >8 || pick <0) {
             printf("Неверный пункт, введите заново\n");
             my_pause();
             continue;
@@ -59,6 +65,37 @@ int main() {
                 } else {
                     wait_time(&time, work);
                 }
+                my_pause();
+                break;
+
+            case 3: //просмотр инвентаря
+                show_inventory(hero, item_names);
+                my_pause();
+                break;
+
+            case 4: //кладём предмет в слот
+                put_item(hero);
+                my_pause();
+                break;
+
+            case 5: //выбросить предмет
+                drop_item(hero);
+                my_pause();
+                break;
+
+            case 6: //очистка мусора
+                clear_trash(hero);
+                my_pause();
+                break;
+
+            case 7: //поиск предмета по имени
+                getchar();
+                search_n_name(hero, item_names);
+                getchar();
+                break;
+
+            case 8: //запись в дневник
+                write_diary(&time, hero, item_names);
                 my_pause();
                 break;
         }
