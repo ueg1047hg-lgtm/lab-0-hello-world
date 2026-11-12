@@ -6,6 +6,7 @@
 #include <locale.h> //ру язык
 #include "player.h" //player.h
 #include "utils.h" //utils.h
+#include "map.h" //map.h
 
 void menu(Player *hero) {                                              //функция меню
     printf("     Текстовое меню:     |Имя: %s \n", (*hero).name);
@@ -20,6 +21,7 @@ void menu(Player *hero) {                                              //фун�
     printf("  [8] Записать состояние в дневник\n");
     printf("  [9] Отдых (Лечь спать)\n");
     printf("  [10] Доска объявлений\n");
+    printf("  [11] Отправиться в приключение\n");
 }
 
 int main() {                 
@@ -30,7 +32,7 @@ int main() {
     load__item_names(item_names); //загрузка название предметов
     Player *hero = create_player(); //создали игрока
     GameTime time = {1, 8}; //создали коробку со временем
-
+    GameMap world = {0}; //создали коробку карты
     int pick = -1; //ввели выбор
     while (pick != 0) {
         menu(hero); //вызывается меню
@@ -41,7 +43,7 @@ int main() {
             my_pause();
             continue;
         } //защита от дурака
-        if (pick >10 || pick <0) {
+        if (pick >11 || pick <0) {
             printf("Неверный пункт, введите заново\n");
             my_pause();
             continue;
@@ -110,9 +112,16 @@ int main() {
                 bulletin_board(&time, hero, item_names);
                 my_pause();
                 break;
+            case 11: //отправиться в приключение
+                adventure(&world, hero, &time);
+                my_pause();
+                break;
         }
     }
 
+    if (world.net != NULL) {
+        free_map(world.net, world.x_height_map);
+    }
     delete_player(hero); //удалить игрока
     return 0;
 }

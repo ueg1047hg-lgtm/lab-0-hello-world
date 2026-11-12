@@ -1,0 +1,27 @@
+#ifndef MAP_H //защита от двойного объявления
+#define MAP_H //защита от двойного объявления
+#include "player.h"
+#include "utils.h"
+#define GOLD_CONST 10
+
+typedef struct {    //коробка данных про карту
+    char **net;   // сетка карты(указатель на указатель)
+    int x_height_map;       // Высота сетки x
+    int y_width_map;       // ширина сетки y
+    int hero_xpos;   // позиция чела высота x
+    int hero_ypos;   // позиция чела ширина y
+    int in_cave;    // пещера или нет
+    int depth;      //глубоко ли?
+    int journey_cards;  //карты
+} GameMap;
+
+char **dedicated_map(int x_height_map, int y_width_map);
+void free_map(char **map, int x_height_map);
+void random_place(GameMap *g, char sym);
+void generate_forest(GameMap *g);
+void generate_cave(GameMap *g);
+void draw_map(GameMap *g, Player *p);
+int move_hero(GameMap *g, int dx, int dy);
+void adventure(GameMap *g, Player *p, GameTime *t);
+
+#endif

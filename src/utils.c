@@ -76,27 +76,27 @@ int wait_time(GameTime *t, int hours) {             //2 пункт меню
 }
 
 
-void write_diary(GameTime *t, Player *p, char item_names[][32]) {
+void write_diary(GameTime *t, Player *p, char item_names[][32]) {       //8 пункт меню
     if (p == NULL) {
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
 
-    FILE *file = fopen("diary.txt", "a");
+    FILE *file = fopen("diary.txt", "a"); //открыли diary.txt в формате дозаписи(Append)
     if (file == NULL) {
         printf("Не смог открыть дневник\n");
         return;
     }
 
-    fprintf(file, "%s\n", (*p).name);
-    fprintf(file, "День %d, %d:00\n", (*t).day, (*t).hour);
+    fprintf(file, "%s\n", (*p).name); //вводим имя фермера в txt
+    fprintf(file, "День %d, %d:00\n", (*t).day, (*t).hour); //день, время
     fprintf(file, "Инвентарь:\n");
 
-    for (int i = 0; i < MAX_ITEMS; i++) {
-        int id = (*p).inventory_id[i];
-        int count = (*p).inventory[i];
-        const char *name = item_names[id];
-        fprintf(file, " Слот %d: %s (id=%d), x%d\n", i, name, id, count);
+    for (int i = 0; i < MAX_ITEMS; i++) { //от 0 до 9
+        int id = (*p).inventory_id[i]; //айди
+        int count = (*p).inventory[i]; //количество
+        const char *name = item_names[id]; //имя предмета
+        fprintf(file, " Слот %d: %s (id=%d), x%d\n", i, name, id, count); //слот, имя, его айди и кол-во
     }
     fprintf(file, "\n");
     fclose(file);
@@ -130,55 +130,53 @@ void sleep_time(GameTime *t, Player *p) {
 }
 
 
-void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {
-    if (p == NULL) {
+void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {                //9 пункт меню
+    if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
 
-    FILE *in = fopen("input.txt", "r");
-    if (in == NULL) {
+    FILE *in = fopen("input.txt", "r"); //открыли input.txt в формате чтения(read)
+    if (in == NULL) { //если пусто/не существует
         printf("Ошибка: не удалось открыть input.txt\n");
         return;
     }
-    FILE *out = fopen("output.txt", "w");
-    if (out == NULL) {
+    FILE *out = fopen("output.txt", "w"); //создали в формате записи(Write)
+    if (out == NULL) { //если пусто/не существует
         printf("Ошибка: не удалось открыть output.txt\n");
         fclose(in);
         return;
     }
-    char line[256];
-    printf("Активные квесты (день %d): \n", (*t).day);
-    fprintf(out, "Активные квесты (день %d): \n", (*t).day);
-    
-    while (fgets(line, sizeof(line), in)) {
-        line[strcspn(line, "\n")] = '\0';
+    char line[256]; //читаем строку до 256символов
+    printf("Активные квесты (день %d): \n", (*t).day); //сегодняшний день напечатали
+    fprintf(out, "Активные квесты (день %d): \n", (*t).day); //сегодняшние квесты записали в output.txt
+    while (fgets(line, sizeof(line), in)) { //если есть что-то в input.txt пишем в линию
+        line[strcspn(line, "\n")] = '\0'; //убираем \n
         if (line[0] == '\0') {
-            continue;
+            continue; //если строка пустая, то пропуск
         }
         char *day_str = strtok(line, "|");
         char *author  = strtok(NULL, "|");
         char *item    = strtok(NULL, "|");
         char *reward  = strtok(NULL, "|");
 
-        if (day_str == NULL || author == NULL || item == NULL || reward == NULL) {
+        if (day_str == NULL || author == NULL || item == NULL || reward == NULL) { //если чего то нет - пропуск
             continue;
         }
-        int day = atoi(day_str);
-        if (day > (*t).day) continue;
-        
+        int day = atoi(day_str); //перевод строки в число
+        if (day > (*t).day) continue; //не тот день = пропуск
         int item_id = 99999999;
-        for (int i = 0; i < MAX_ITEMS; i++) {
-            if (strcmp(item_names[i], item) == 0) {
+        for (int i = 0; i < MAX_ITEMS; i++) { //от 0 до 9
+            if (strcmp(item_names[i], item) == 0) { //если нашло совпадение
                 item_id = i;
                 break;
             }
         }
         int have = 0;
-        if (item_id != 99999999) {
-            for (int i = 0; i < MAX_ITEMS; i++) {
-                if ((*p).inventory_id[i] == item_id && (*p).inventory[i] > 0) {
-                    have = 1;
+        if (item_id != 99999999) { //если нашлось в инвентаре
+            for (int i = 0; i < MAX_ITEMS; i++) { //от 0 до 9
+                if ((*p).inventory_id[i] == item_id && (*p).inventory[i] > 0) { //если айди == айди И кол-во больше 0
+                    have = 1; // Нашли
                     break;
                 }
             }
@@ -190,11 +188,12 @@ void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {
         else {
             status = "В ПРОЦЕССЕ";
         }
-        printf("День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status);
-        fprintf(out, "День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status);
+        printf("День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status); //в консоль день|автор|предмет|награда|статус
+        fprintf(out, "День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status); //в output.txt день|автор|предмет|награда|статус
     }
     fclose(in);
     fclose(out);
     printf("\n");
     printf("Результат записан в output.txt\n");
 }
+
