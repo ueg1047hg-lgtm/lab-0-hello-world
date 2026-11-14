@@ -1,8 +1,8 @@
 #ifndef MAP_H //защита от двойного объявления
 #define MAP_H //защита от двойного объявления
-#include "player.h"
-#include "utils.h"
-#define GOLD_CONST 10
+#include "player.h" //player.h для работы функций
+#include "utils.h" //utils.h для работы функций
+#define GOLD_CONST 10 //константа для золота
 
 typedef struct {    //коробка данных про карту
     char **net;   // сетка карты(указатель на указатель)
@@ -11,10 +11,11 @@ typedef struct {    //коробка данных про карту
     int hero_xpos;   // позиция чела высота x
     int hero_ypos;   // позиция чела ширина y
     int in_cave;    // пещера или нет
-    int depth;      //глубоко ли?
-    int journey_cards;  //карты
+    int depth;      //глубина
+    int journey_cards;  //карты пройденные
 } GameMap;
 
+//объявляем функции
 char **dedicated_map(int x_height_map, int y_width_map);
 void free_map(char **map, int x_height_map);
 void random_place(GameMap *g, char sym);

@@ -28,8 +28,8 @@ void load__item_names(char item_names[][32]) {           //функция для
     }
     char line[256]; //строка одна из 256 символов
     int id = 0; //счётчик
-    while (fgets(line, sizeof(line), file) != NULL && id < 10) { //пока строка есть(не ничего) И айди<10
-        line[strcspn(line, "\n")] = '\0'; //убираем \n
+    while (fgets(line, sizeof(line), file) != NULL && id < 10) { //пока строка не равна NULL И айди<10
+        line[strcspn(line, "\n")] = '\0'; //убираем лишний символ
         int file_id; //файл id
         char name[32]; //для имени предмета  до 31символа
         if (sscanf(line, "%d %31[^\n]", &file_id, name) == 2) { //читаем два значения(число - пробел - название предмета), если их 2, то
@@ -50,14 +50,15 @@ void show_time(GameTime *t) {                      //1 пункт меню - В�
 }
 
 
-int wait_time(GameTime *t, int hours) {             //2 пункт меню
-    if (hours <= 0) {
+int wait_time(GameTime *t, int hours) {             //2 пункт меню(функция принимает указатель на коробку и n часов, возвращает 
+                                                    //1 если успешно и 0 если нет))
+    if (hours <= 0) { //если часы меньше 0
         printf("Неверный ввод часов\n");
         return 0; // защита при минус значениях
     }
 
-    int new_hour = (*t).hour + hours;
-    int new_day = (*t).day;
+    int new_hour = (*t).hour + hours; // новый час = часу из коробки + n часов
+    int new_day = (*t).day; //новый день = день из коробки
 
     while (new_hour >= 24) {
         new_hour -= 24;
@@ -69,61 +70,61 @@ int wait_time(GameTime *t, int hours) {             //2 пункт меню
         return 0;
     }
 
-    (*t).hour = new_hour;
-    (*t).day = new_day;
+    (*t).hour = new_hour; //запись в коробку час
+    (*t).day = new_day; //запись в коробку день
     printf("Вы прождали %d часов. Стало: День %d, %d:00\n", hours, (*t).day, (*t).hour);
-    return 1;
+    return 1; //возвращаем 1
 }
 
 
 void write_diary(GameTime *t, Player *p, char item_names[][32]) {       //8 пункт меню
-    if (p == NULL) {
+    if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
 
     FILE *file = fopen("diary.txt", "a"); //открыли diary.txt в формате дозаписи(Append)
-    if (file == NULL) {
+    if (file == NULL) { //защита
         printf("Не смог открыть дневник\n");
         return;
     }
 
     fprintf(file, "%s\n", (*p).name); //вводим имя фермера в txt
     fprintf(file, "День %d, %d:00\n", (*t).day, (*t).hour); //день, время
-    fprintf(file, "Инвентарь:\n");
+    fprintf(file, "Инвентарь:\n"); //инвентарь
 
-    for (int i = 0; i < MAX_ITEMS; i++) { //от 0 до 9
+    for (int i = 0; i < MAX_ITEMS; i++) { //от 0 до 9 цикл
         int id = (*p).inventory_id[i]; //айди
         int count = (*p).inventory[i]; //количество
         const char *name = item_names[id]; //имя предмета
         fprintf(file, " Слот %d: %s (id=%d), x%d\n", i, name, id, count); //слот, имя, его айди и кол-во
     }
-    fprintf(file, "\n");
-    fclose(file);
+    fprintf(file, "\n"); //сделали отступ
+    fclose(file); //закрыли файл
 
     printf("Запись сделана в дневник\n");
 
-    printf("%s\n", (*p).name);
-    printf("День %d, %d:00\n", (*t).day, (*t).hour);
+    printf("%s\n", (*p).name); //имя
+    printf("День %d, %d:00\n", (*t).day, (*t).hour); //день, час
     printf("Инвентарь:\n");
-    for (int i = 0; i < MAX_ITEMS; i++) {
-        int id = (*p).inventory_id[i];
-        int count = (*p).inventory[i];
-        const char *name = item_names[id];
+    for (int i = 0; i < MAX_ITEMS; i++) { //цикл по константе
+        int id = (*p).inventory_id[i]; //айди и коробки игрока
+        int count = (*p).inventory[i]; //кол-во из коробки игрока
+        const char *name = item_names[id]; //указатель который незя менять
         printf(" Слот %d: %s (id=%d), x%d\n", i, name, id, count);
     }
 }
 
 
 void sleep_time(GameTime *t, Player *p) {
-    if (p == NULL) {
+    if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
-    (*t).day += 1;
-    (*t).hour = 8;
-    (*p).hp = (*p).max_hp;
-    (*p).stamina = (*p).max_stamina;
+    (*t).day += 1; //в коробку +1
+    (*t).hour = 8; //в коробку +8
+    (*p).hp = (*p).max_hp; //в коробку макс хп из той же коробки
+    (*p).stamina = (*p).max_stamina; //в коробку макс стамину из той же коробки
     
     printf("Вы выспались. День %d, 8:00.\n", (*t).day);
     printf("Здоровье и выносливость восстановлены!\n");
@@ -136,15 +137,15 @@ void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {            
         return;
     }
 
-    FILE *in = fopen("input.txt", "r"); //открыли input.txt в формате чтения(read)
+    FILE *in = fopen("input.txt", "r"); //открыли input.txt в формате чтения(read) указатель
     if (in == NULL) { //если пусто/не существует
         printf("Ошибка: не удалось открыть input.txt\n");
         return;
     }
-    FILE *out = fopen("output.txt", "w"); //создали в формате записи(Write)
+    FILE *out = fopen("output.txt", "w"); //создали в формате записи(Write) указатель
     if (out == NULL) { //если пусто/не существует
         printf("Ошибка: не удалось открыть output.txt\n");
-        fclose(in);
+        fclose(in); //закрыли файл
         return;
     }
     char line[256]; //читаем строку до 256символов
@@ -191,8 +192,8 @@ void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {            
         printf("День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status); //в консоль день|автор|предмет|награда|статус
         fprintf(out, "День %d | %s | %s | Награда: %s | %s\n", day, author, item, reward, status); //в output.txt день|автор|предмет|награда|статус
     }
-    fclose(in);
-    fclose(out);
+    fclose(in); //закрыли файл
+    fclose(out); //закрыли файл
     printf("\n");
     printf("Результат записан в output.txt\n");
 }

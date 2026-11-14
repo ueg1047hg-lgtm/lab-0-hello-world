@@ -16,39 +16,42 @@ Player* create_player(void) { //функция возвращает адрес �
     fgets((*p).name, 32, stdin); //записываем с клавы для имени до 32 символов в (*p).name
     (*p).name[strcspn((*p).name, "\n")] = '\0'; //меняем enter на \0
 
-    if (strlen((*p).name) == 0) {
-        strcpy((*p).name, "Неизвестный"); //если имя не ввели
+    if (strlen((*p).name) == 0) { //если имя пустое
+        strcpy((*p).name, "Неизвестный"); //то оно становится неизвестным
     }
 
     (*p).hp = 100; //хп
     (*p).max_hp = 100; //макс хп
     (*p).stamina = 50; //стамина
     (*p).max_stamina = 50; //макс стамина
-    (*p).gold = 0; //голда
-    (*p).x = 0; //координана x
-    (*p).y = 0; // координата y
+    (*p).gold = 0; //золото
+    (*p).x = 0; //координаны x
+    (*p).y = 0; // координаты y
 
     for (int i = 0; i < MAX_ITEMS; i++) { //перебор
         (*p).inventory[i] = 0; //очищаем кол-во предметов
         (*p).inventory_id[i] = 0; //очищаем айди предметов
     }
 
+    (*p).activate_relic.type = relic_flag; //тип реликвии 0, т.е. нет амулета
+    strcpy((*p).activate_relic.name, "Отсутствует"); //копируем имя амулета как "отсутствует"
+
     return p; // Возвращаем адрес игрока после создания
 }
 
 
-void delete_player(Player *p) { //функция принимает указатель p
-    if (p == NULL) { //если пустой то скип
+void delete_player(Player *p) { //функция принимает указатель на коробку игрока
+    if (p == NULL) { //если пустой то пропускаем
         return;
     }
+    free(p); //освобождаем память для коробки игрока
     printf("Память структуры по адресу %p освобождена\n", (void*)p); //отчёт
-    free(p); //память свободна
 }
 
 
-void show_card(Player *p, char item_names[][32]) { //функция принимает игрока/название предметов
+void show_card(Player *p, char item_names[][32]) { //функция принимает указатель игрока/название предметов
     if (p == NULL) {
-        printf("ОШИБКА: Персонажа нет...\n"); //защита
+        printf("ОШИБКА: Персонажа нет...\n"); //защита, если в p просто ничего нет
         return;
     }
 
@@ -57,6 +60,7 @@ void show_card(Player *p, char item_names[][32]) { //функция приним
     printf("Здоровье: %d/%d\n", (*p).hp, (*p).max_hp); //здоровье
     printf("Выносливость: %d/%d\n", (*p).stamina, (*p).max_stamina); //стамина
     printf("Золото: %d\n", (*p).gold); //золото
+    show_relic(p); //показываем реликвию
     printf("Координаты: [%d, %d]\n", (*p).x, (*p).y); //координаты
     printf("Инвентарь:\n");
 
@@ -69,7 +73,6 @@ void show_card(Player *p, char item_names[][32]) { //функция приним
             flagg = 1;
         }
     }
-    
     if (flagg == 0) {
         printf(" (Пусто)\n"); //пусто
     }
@@ -77,11 +80,11 @@ void show_card(Player *p, char item_names[][32]) { //функция приним
 
 
 void show_inventory(Player *p, char item_names[][32]) {         //3 пункт меню
-    if (p == NULL) { //защита
+    if (p == NULL) { //защита если почему то пустая коробка
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
-    for (int i = 0; i<MAX_ITEMS; i++) { //перебор
+    for (int i = 0; i<MAX_ITEMS; i++) { //перебор до макс предметов
         int value = (*p).inventory[i]; //кол-во предмета
         int slot = i; //слот
         const char *name = item_names[(*p).inventory_id[i]]; //имя предмета
@@ -97,29 +100,29 @@ void put_item(Player *p) {             //4 пункт меню
     }
 
     printf("Введите индекс слота:\n");
-
     int index;
-    if (scanf("%d", &index) != 1) {
+
+    if (scanf("%d", &index) != 1) { //если ввели не число
         scanf("%*s");
         printf("Неверное значение\n");
         return;
-    } //защита от дурака
+    } //защита
 
     printf("Введите id предмета:\n");
     int id;
 
-    if (scanf("%d", &id) != 1) {
+    if (scanf("%d", &id) != 1) { //если ввели не число
         scanf("%*s");
         printf("Неверное значение\n");
         return;
-    } //2 защита от дурака
+    } //защита
 
     if ((index<MAX_ITEMS && index >= 0 ) && (id<MAX_ITEMS && id>=0)) {
         if ((*p).inventory_id[index] == id) {
             (*p).inventory[index] ++; //если айди предмета, который хотим добавить в слот совпадает с тем же айди, который уже есть, то +1
         }
         else {
-            (*p).inventory[index] = 1; //иначе прошлое кол-во стирается
+            (*p).inventory[index] = 1; //иначе прошлое кол-во стирается и добавляется 1 предмет
         }
         (*p).inventory_id[index] = id;
     }
@@ -127,35 +130,38 @@ void put_item(Player *p) {             //4 пункт меню
     else {
         printf("Неверный индекс или айди\n");
         return;
-    } //2 защита от дурака
+    } //защита
 }
 
 
 void drop_item(Player *p) {       //5 пункт меню
+
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
+
     printf("Введите индекс слота для выброса предмета:\n");
     int indexdrop;
 
-    if (scanf("%d", &indexdrop) != 1) {
+    if (scanf("%d", &indexdrop) != 1) { //если ввели не число
         scanf("%*s");
         printf("Неверное значение\n");
         return;
-    } //защита от дурака
+    } //защита
 
     if (indexdrop<MAX_ITEMS && indexdrop>=0) {
-        (*p).inventory[indexdrop] = 0;
-        (*p).inventory_id[indexdrop] = 0;
+        (*p).inventory[indexdrop] = 0; //стираем кол-во предмета
+        (*p).inventory_id[indexdrop] = 0; //и меняем айди на пустоту
     }
     else {
         printf("Неверный индекс слота\n");
-    }//2 защита от дурака
+    }//защита
 }
 
 
 void clear_trash(Player *p) {        //6 пункт меню
+
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
@@ -164,11 +170,11 @@ void clear_trash(Player *p) {        //6 пункт меню
     printf("Введите id предмета для очистки:\n");
     int id_trash;
 
-    if (scanf("%d", &id_trash) != 1) {
+    if (scanf("%d", &id_trash) != 1) { //если ввели не число
         scanf("%*s");
         printf("Неверное значение\n");
         return;
-    }//защита от дурака
+    }//защита
 
     int score = 0;
     if (id_trash>0 && id_trash<MAX_ITEMS){
@@ -182,46 +188,105 @@ void clear_trash(Player *p) {        //6 пункт меню
         }
         printf("Всего удалено %d слотов\n", score);
     }
+
     else {
         printf("Неверный id предмета\n");
         return;
-    } //защита от дурака
+    } //защита
 }
 
 
-void search_n_name(Player *p, char item_names[][32]) {
-    if (p == NULL) {
+void search_n_name(Player *p, char item_names[][32]) { //поиск по имени
+
+    if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
 
-    char search_name[32];
+    char search_name[32]; //создаём массив с именем
     printf("Введите название предмета: ");
-    fgets(search_name, sizeof(search_name), stdin);
-    search_name[strcspn(search_name, "\n")] = '\0';
+    fgets(search_name, sizeof(search_name), stdin); //вводим имя с клавы
+    search_name[strcspn(search_name, "\n")] = '\0'; //убираем лишний символ
 
-    int search_id = 999999999;
-    for (int i = 0; i < MAX_ITEMS; i++) {
-        if (strcmp(item_names[i], search_name) == 0) {
-            search_id = i;
+    int search_id = 999999999; //айди пока гигантский чтобы работало
+    for (int i = 0; i < MAX_ITEMS; i++) { //перебор по константе
+        if (strcmp(item_names[i], search_name) == 0) { //если совпадает имя предмета с тем именем которое ввёл человек
+            search_id = i; //записываем айди
             break;
         }
     }
 
-    if (search_id == 999999999) {
+    if (search_id == 999999999) { //если айди так и не изменился
         printf("Предмета с идентичным названием отсутствует в каталоге\n");
         return;
     }
 
-    int found = 0;
-    for (int i = 0; i < MAX_ITEMS; i++) {
-        if ((*p).inventory_id[i] == search_id && (*p).inventory[i] > 0) {
+    int found = 0; //флаг находки
+    for (int i = 0; i < MAX_ITEMS; i++) { //перебор по константе
+        if ((*p).inventory_id[i] == search_id && (*p).inventory[i] > 0) { //если айди в инвентаре == айди того что нашли И в инвентаре больше 0 по кол-ву
             printf("Слот %d: %s (id=%d, количество = %d)\n", i, item_names[search_id], search_id, (*p).inventory[i]);
             found = 1;
         }
     }
 
-    if (!found) {
+    if (!found) { //если ничего не нашлось к сожалению
         printf("Предмет %s отсутствует в инвентаре\n", search_name);
+    }
+}
+
+
+Relic get_random_relic(void) { //дать любую реликвию
+    Relic random; //коробка с типом и именем
+    random.type = (RelicEffect)(rand()%3+1); //присваивает 0, 1 или 2, с учётом +1: 1 или 2 или 3(тип либо кольцо/сапоги/камень благодаря enum)
+    if (random.type == relic_ring) { //если тип совпал с кольцом
+        strcpy(random.name, "Кольцо жадности"); //присваиваем имя
+    }
+    else if (random.type == relic_boots) { //если тип совпал с сапогами
+        strcpy(random.name, "Сапоги скороходы"); //присваиваем имя
+    }
+    else { //оставшееся - камень
+        strcpy(random.name, "Камень тролля"); //присваиваем имя
+    }
+    return random; //возвращаем коробку Relic с типом и именем
+}
+
+
+void show_relic(Player *p) { //показать реликвию
+    if (p == NULL){ //защита
+        return;
+    }
+    if ((*p).activate_relic.type ==relic_flag) { //если тип в коробке игрока(который обращается к коробке Relic, в котором находится тип,
+                                                //которого пока нет) == флагу в relicEffect(который равен 0)
+        printf("Амулет: нет\n");
+    }
+    else {
+        printf("Амулет: %s\n", (*p).activate_relic.name); //берём имя с Relic
+    }
+}
+
+void chance_relic(Player *p) {
+    if (p == NULL) { //защита
+        return;
+    }
+    if ((rand() % 100) >= 20) { //от 0 до 99
+        return;
+    }
+
+    Relic found = get_random_relic(); //случайная реликвия: её имя и тип
+    printf("\nНашёл реликвию: %s\n", found.name); //выводит имя
+    printf(" 1. Взять амулет\n");
+    printf(" 2. Продать за 25 золота\n");
+    printf("Выбор: ");
+    int pick = 0;
+    if (scanf("%d", &pick) != 1) { //защита, только число
+        scanf("%*s"); //очистка буфера
+        pick = 2; //продажа
+    }
+    if (pick == 1) {
+        (*p).activate_relic = found; // кидаем в коробку
+        printf("Вы взяли %s\n", found.name);
+    } else {
+        (*p).gold += 25; //добавили в коробку
+        printf("Вы продали амулет за 25 золота\n");
     }
 }
