@@ -22,6 +22,8 @@ typedef struct { //коробка игрока
     int stamina; //стамина
     int max_stamina; //максимум стамины
     int gold; //золото
+    int attack; //атака
+    int defense; //защита
     int x, y; //координаты игрока
     int inventory[MAX_ITEMS]; //скок предметов в штук
     int inventory_id[MAX_ITEMS]; //какой айди предметов

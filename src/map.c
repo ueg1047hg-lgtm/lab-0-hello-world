@@ -37,7 +37,9 @@ void free_map(char **map, int x_height_map) {  //функция для очис�
     for (int i = 0; i < x_height_map; i++) {       //цикл по всем строкам(высота)
         free(map[i]);         //память освободилась в i строке
     }
+
     free(map);        //освобождаем массив указателей
+    printf("Память структуры по адресу %p освобождена\n", (void*)map); //отчёт
 }
 
 
@@ -171,6 +173,19 @@ int move_hero(GameMap *g, int dx, int dy) {    //создаём функцию �
 
 
 void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отвечающая за приключение, принимает указатель мира, указатель на коробку игрока и указатель на время
+    if (p == NULL) { //защита
+        printf("ОШИБКА: Персонажа нет...\n");
+        return;
+    }
+    if ((*p).stamina <= 0) { //если стамина закончилась
+        printf("Силы покидают вас...\n");
+        return;
+    }
+    if ((*t).hour >= 2 && (*t).hour < 8) { //если 2 часа ночи или больше
+        printf("Время %d:00. Ночью фермер хочет спать...\n", (*t).hour);
+        return;
+    }
+
     generate_forest(g); //создаём лес внутри коробки
     int running = 1; //создаём число - флаг работы цикла
     char walk; //создаём символ движения
@@ -230,10 +245,10 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
         if (result == 0) { //не смогли пройти
             printf("Нет возможности идти: препятствие.\n");
         } else if (result == 1) { //смогли пройти
-            (*p).stamina -= 1; //трата стамины
-
-            if ((*p).activate_relic.type ==relic_ring) {
-                (*p).stamina -=2; //кольцо жадности тратит 2 стамины
+            if ((*p).activate_relic.type == relic_ring) {
+                (*p).stamina -= 2; //кольцо жадности тратит 2 стамины
+            } else {
+                (*p).stamina -= 1; //обычная трата стамины
             }
             if ((*p).activate_relic.type == relic_rock) {
                 if ((*p).hp < (*p).max_hp) {
@@ -269,7 +284,7 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
                 chance_relic(p); //считаем шанс на выпадение реликвии
 
             } else {
-                free_map((*g).net, (*g).x_height_map); //освобождаем карту пещеры
+                free_map((*g).net, (*g).x_height_map); //освобождаем карту
                 generate_forest(g); //создаём лес
                 if ((*p).activate_relic.type == relic_boots) {
                     (*p).stamina -= 1; //если сапоги скороходы то стамина -1

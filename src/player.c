@@ -25,6 +25,8 @@ Player* create_player(void) { //функция возвращает адрес �
     (*p).stamina = 50; //стамина
     (*p).max_stamina = 50; //макс стамина
     (*p).gold = 0; //золото
+    (*p).attack = 5; //атака
+    (*p).defense = 2; //защита
     (*p).x = 0; //координаны x
     (*p).y = 0; // координаты y
 
@@ -60,6 +62,8 @@ void show_card(Player *p, char item_names[][32]) { //функция приним
     printf("Здоровье: %d/%d\n", (*p).hp, (*p).max_hp); //здоровье
     printf("Выносливость: %d/%d\n", (*p).stamina, (*p).max_stamina); //стамина
     printf("Золото: %d\n", (*p).gold); //золото
+    printf("Атака: %d\n", (*p).attack); //атака
+    printf("Защита: %d\n", (*p).defense); //защита
     show_relic(p); //показываем реликвию
     printf("Координаты: [%d, %d]\n", (*p).x, (*p).y); //координаты
     printf("Инвентарь:\n");
@@ -268,7 +272,7 @@ void chance_relic(Player *p) {
     if (p == NULL) { //защита
         return;
     }
-    if ((rand() % 100) >= 20) { //от 0 до 99
+    if ((rand() % 100) >= 20) { //от 0 до 20
         return;
     }
 

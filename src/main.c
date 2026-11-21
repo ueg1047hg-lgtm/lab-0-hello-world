@@ -9,7 +9,11 @@
 #include "map.h" //map.h
 
 void menu(Player *hero) {                                              //функция меню
-    printf("     Текстовое меню:     |Имя: %s \n", (*hero).name);
+    if (hero != NULL) { //если перс не создан
+        printf("     Текстовое меню:     |Имя: %s \n", (*hero).name);
+    } else {
+        printf("     Текстовое меню:     |Персонаж не создан \n");
+    }
     printf("  [0] Выход\n");
     printf("  [1] Посмотреть на часы\n");
     printf("  [2] Промотать время\n");
@@ -23,16 +27,17 @@ void menu(Player *hero) {                                              //фун�
     printf("  [10] Доска объявлений\n");
     printf("  [11] Отправиться в приключение\n");
     printf("  [12] Карточка персонажа\n");
+    printf("  [13] Создать/пересоздать персонажа\n");
 }
 
-int main() {                 
+int main() {
     srand(time(NULL));             //рандом зависит от времени, чтобы не было повторений последовательности
     SetConsoleCP(65001); //для русский язык
     SetConsoleOutputCP(65001); //для русский язык
     printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
     char item_names[10][32]; //массив с именами предметов
     load__item_names(item_names); //загрузили название предметов из items.txt
-    Player *hero = create_player(); //создали указатель hero, загрузили в него адрес коробки
+    Player *hero = NULL; //создали указатель hero, там пусто
     GameTime time = {1, 8}; //создали коробку со временем и загрузили в него время(1 день, 8 часов)
     GameMap world = {0}; //создали коробку карты, заполнили всё внутри нулями
     int pick = -1; //выбор равен -1
@@ -46,7 +51,7 @@ int main() {
             my_pause();
             continue;
         } //защита
-        if (pick >12 || pick <0) { //если выбор не входит в рамки меню
+        if (pick >13 || pick <0) { //если выбор не входит в рамки меню
             printf("Неверный пункт, введите заново\n");
             my_pause();
             continue;
@@ -115,12 +120,38 @@ int main() {
                 bulletin_board(&time, hero, item_names); //принимает на вход указатель на время, указатель на героя, массив с предметами
                 my_pause();
                 break;
+
             case 11: //отправиться в приключение
                 adventure(&world, hero, &time); //принимает на вход указатель на мир, указатель на героя, указатель на час/день
                 my_pause();
                 break;
+
             case 12: // посмотреть карточку
                 show_card(hero, item_names); //принимает на вход указатель на героя и массив с предметами
+                my_pause();
+                break;
+
+            case 13: //добавить/перезаписать персонажа
+                if (hero != NULL) {
+                    printf("Персонаж уже создан. Пересоздать?(1-да; 0-нет)");
+                    int confirm;
+
+                    if (scanf("%d", &confirm) != 1) {
+                        scanf("%*s");
+                        printf("Неверное значение\n");
+                        my_pause();
+                        break; //защита
+                    }
+
+                    if (confirm != 1) {
+                        printf("Отмена.\n");
+                        my_pause();
+                        break;
+                    }
+                    delete_player(hero);
+                }
+                getchar();
+                hero = create_player();
                 my_pause();
                 break;
         }
