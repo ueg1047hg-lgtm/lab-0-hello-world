@@ -1,5 +1,6 @@
 #include <stdio.h> //принты
 #include <stdlib.h> //malloc, free
+#include <string.h> //sprintf, strcpy
 #include "entity.h" //entity.h для работы функций
 #include "map.h" //map.h для работы функций
 
@@ -105,3 +106,92 @@ void generate_entities(GameMap *g) { //создаём и расставляем 
     }
 }
 
+
+void interact_entity(GameMap *g, Player *p, int idx, char item_names[][32], char *last_event) { //взаимодействие игрока с существом
+                                                                                                // под номером idx
+    (*p).stamina -= 2; //тратим 2 выносливости на действие
+
+    if ((*g).entities[idx].type == ENT_TREE || (*g).entities[idx].type == ENT_ROCK) { //если это дерево или камень
+        (*g).entities[idx].hp -= (*p).attack; //уменьшаем хп на атаку
+
+        if ((*g).entities[idx].hp <= 0) { //если прочность упала до <=0
+            (*g).entities[idx].is_alive = 0; //оно умерло
+            (*g).mined_count++; //+1 добытый ресурс в статистику похода
+            int item_id = (*g).entities[idx].drop_item_id; //берём айди предмета (1-дерево, 2-камень)
+            int added = 0; //флаг, влезло ли в рюкзак
+            for (int i = 0; i < MAX_ITEMS; i++) { //перебор, ищем первый свободный слот (равный 0)
+                if ((*p).inventory[i] == 0) { //если слот пустой
+                    (*p).inventory[i] = 1; //кладём 1 штуку
+                    (*p).inventory_id[i] = item_id; //записываем айди предмета
+                    added = 1; //отмечаем, что положили
+                    break; //выходим из цикла
+                }
+            }
+
+            if (added == 1) {
+                sprintf(last_event, "Добыл: %s", item_names[item_id]); //пишем название предмета из каталога
+            } else {
+                sprintf(last_event, "Рюкзак полный. Предмет пропал..."); //если свободных слотов нет
+            }
+        } else { //если ресурс ещё не дорубили
+            sprintf(last_event, "Добыча: -%d прочности. Осталось: %d/%d hp", (*p).attack, (*g).entities[idx].hp, (*g).entities[idx].max_hp);
+        }
+    }
+    
+    else if ((*g).entities[idx].type == ENT_HEAL) { //если это целебный куст '+'
+        (*g).entities[idx].is_alive = 0; //куст умер
+        (*g).hero_xpos = (*g).entities[idx].x; //герой встаёт на клетку куста
+        (*g).hero_ypos = (*g).entities[idx].y;
+        (*p).x = (*g).hero_xpos; //обновили координаты в коробке игрока
+        (*p).y = (*g).hero_ypos;
+
+        (*p).hp += 20; // +20 здоровья
+        if ((*p).hp > (*p).max_hp) {
+            (*p).hp = (*p).max_hp;
+        } //не выше максимума
+
+        (*p).stamina += 15; // +15 выносливости
+        if ((*p).stamina > (*p).max_stamina) {
+            (*p).stamina = (*p).max_stamina; 
+        }//не выше максимума
+
+        sprintf(last_event, "Вы съели целебный куст (+20 здоровья, +15 стамины)");
+    }
+    
+    else if ((*g).entities[idx].type == ENT_MONSTER) { //если это монстр 'M'
+        int dmg_to_mob = (*p).attack - ((*g).entities[idx].defense / 2); //урон = атака бьющего - (защита защищающегося / 2),
+        if (dmg_to_mob < 1) dmg_to_mob = 1; //но не менее 1 ед. урона
+        (*g).entities[idx].hp -= dmg_to_mob; //наносим урон монстру
+
+        if ((*g).entities[idx].hp <= 0) { //если у монстра нет хп
+            (*g).entities[idx].is_alive = 0; //монстр умер
+            (*g).killed_count++; //+1 убитый монстр в статистику
+            int gold_drop = 15 + (*g).depth * 5; //награда золотом (растёт с глубиной)
+            (*p).gold += gold_drop; //добавляем золото игроку
+
+            int got_trophy = 0; //флаг выпадения трофея
+            if ((rand() % 100) < 13) { //с шансом 13% падает трофейный предмет
+                int item_id = (*g).entities[idx].drop_item_id;
+                for (int i = 0; i < MAX_ITEMS; i++) {
+                    if ((*p).inventory[i] == 0) {
+                        (*p).inventory[i] = 1;
+                        (*p).inventory_id[i] = item_id;
+                        got_trophy = 1;
+                        break;
+                    }
+                }
+            }
+
+            if (got_trophy == 1) {
+                sprintf(last_event, "Монстр убит: -%d hp. Награда: %d золота, трофей (%s)", dmg_to_mob, gold_drop, item_names[(*g).entities[idx].drop_item_id]);
+            } else {
+                sprintf(last_event, "Монстр убит: -%d hp. Награда: %d золота.", dmg_to_mob, gold_drop);
+            }
+        } else { //если монстр выжил, он бьёт
+            int dmg_to_hero = (*g).entities[idx].attack - ((*p).defense / 2); //урон героя = аттака атакующего - (защита / 2)
+            if (dmg_to_hero < 1) dmg_to_hero = 1; //не менее 1 урона
+            (*p).hp -= dmg_to_hero; //отнимаем здоровье у героя
+            sprintf(last_event, "Битва. Вы нанесли %d урона (у врага %d/%d hp). Враг нанёс %d урона.", dmg_to_mob, (*g).entities[idx].hp, (*g).entities[idx].max_hp, dmg_to_hero);
+        }
+    }
+}

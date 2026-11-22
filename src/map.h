@@ -16,6 +16,8 @@ typedef struct {    //коробка данных про карту
     int journey_cards;  //карты пройденные
     Entity *entities; //массив сущностей на этаже (указатель)
     int entity_count; //сколько всего сущностей на этаже
+    int mined_count; //сколько ресов добыто за поход
+    int killed_count; //сколько монстров убито
 } GameMap;
 
 //объявляем функции
@@ -28,5 +30,6 @@ void draw_map(GameMap *g, Player *p);
 int move_hero(GameMap *g, int dx, int dy);
 void adventure(GameMap *g, Player *p, GameTime *t);
 void generate_entities(GameMap *g);
+void interact_entity(GameMap *g, Player *p, int idx, char item_names[][32], char *last_event); //взаимодействие с объектом
 
 #endif
