@@ -2,6 +2,7 @@
 #define MAP_H //защита от двойного объявления
 #include "player.h" //player.h для работы функций
 #include "utils.h" //utils.h для работы функций
+#include "entity.h" //entity.h для работы функций
 #define GOLD_CONST 10 //константа для золота
 
 typedef struct {    //коробка данных про карту
@@ -13,6 +14,8 @@ typedef struct {    //коробка данных про карту
     int in_cave;    // пещера или нет
     int depth;      //глубина
     int journey_cards;  //карты пройденные
+    Entity *entities; //массив сущностей на этаже (указатель)
+    int entity_count; //сколько всего сущностей на этаже
 } GameMap;
 
 //объявляем функции
@@ -24,5 +27,6 @@ void generate_cave(GameMap *g);
 void draw_map(GameMap *g, Player *p);
 int move_hero(GameMap *g, int dx, int dy);
 void adventure(GameMap *g, Player *p, GameTime *t);
+void generate_entities(GameMap *g);
 
 #endif
