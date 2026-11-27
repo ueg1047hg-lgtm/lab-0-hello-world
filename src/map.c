@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "map.h" //map.h для работы функций
 
 char **dedicated_map(int x_height_map, int y_width_map) {          //создаём функцию с x и y размерами карты, функция вернёт указатель на указатель(главный адрес)
@@ -66,10 +67,7 @@ void generate_forest(GameMap *g) {          //генерируем лес
                                                         //то есть край карты, либо вверх, либо низ, либо лево, либо право
                 (*g).net[i][j] = '#';      //забор поставили в этом месте(в сетке)
             } else {        //если в лесу не на краю карты
-                int r = rand() % 100;       //rand от 0 до 99
-                if (r < 11) (*g).net[i][j] = 'T';         //в случае меньше 11, то дерево(в сетку)
-                else if (r < 21) (*g).net[i][j] = 'R';          //если от 11 до 20, то камень(в сетку)
-                else (*g).net[i][j] = '.';         //иначе трава спавнится(в сетку)
+                (*g).net[i][j] = '.';
             }
         }
     }
@@ -84,6 +82,7 @@ void generate_forest(GameMap *g) {          //генерируем лес
 
     (*g).in_cave = 0;       //мы в лесу(обращаемся к коробке, записываем 0)
     (*g).journey_cards++;        //+1 карта в коробку
+    generate_entities(g);
 }
 
 
@@ -97,10 +96,7 @@ void generate_cave(GameMap *g) {                     //генерируем пе
             if (i == 0 || i == (*g).x_height_map - 1 || j == 0 || j == (*g).y_width_map - 1) {            //если края то
                 (*g).net[i][j] = '#';                                                                     //стены(в сетку)
             } else {                        //внутри пещеры
-                int r = rand() % 100;                      //от 0 до 99
-                if (r < 10) (*g).net[i][j] = 'T';                     //если от 0 до 9, то спавн деревьев(в сетку)
-                else if (r < 20) (*g).net[i][j] = 'R';                    //если от 10 до 19 спавнится камни(в сетку)
-                else (*g).net[i][j] = '.';         //в любых других случаях трава(в сетку)
+                (*g).net[i][j] = '.';
             }
         }
     }
@@ -114,35 +110,39 @@ void generate_cave(GameMap *g) {                     //генерируем пе
 
     (*g).in_cave = 1;       //мы в пещере
     (*g).depth++;        //+1 глубина пещеры
+    generate_entities(g);
 }
 
 
-void draw_map(GameMap *g, Player *p) {       //вывод карты
+void draw_map(GameMap *g, Player *p, char *last_event, int monster_dmg) {       //вывод карты
     printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
     printf("\n");
     
-    for (int i = 0; i < (*g).x_height_map; i++) {       //цикл по x
-        for (int j = 0; j < (*g).y_width_map; j++) {      //цикл внутри цикла по y
-            if (i == (*g).hero_xpos && j == (*g).hero_ypos) {         //если это клетка героя по x,y, 
-                                                                      //то рисуем героя поверх карты (координаты героя лежат отдельно)
-                                                                      //в саму карту не вписываем @, карта остаётся той же
+    for (int i = 0; i != (*g).x_height_map; i++) {       //цикл по x
+        for (int j = 0; j != (*g).y_width_map; j++) {      //цикл внутри цикла по y
+            int idx = find_entity((*g).entities, (*g).entity_count, i, j); //ищем сущность на клетке
+            if (i == (*g).hero_xpos && j == (*g).hero_ypos) {
                 printf("@ ");                  //рисуем героя 
+            } else if (idx != -1) {            //если на клетке живой объект
+                printf("%c ", (*g).entities[idx].symbol); //рисуем T, R, + или M
             } else { 
-                printf("%c ", (*g).net[i][j]); //иначе рисуем остальное дерево, камни, костёр/лагер  из сетки
+                printf("%c ", (*g).net[i][j]); //иначе рисуем сетку
             }
         }
         printf("\n");
     }
 
-    if ((*g).in_cave == 0) { //проверка не в пещере ли
-        printf("Локация: Лес\n");
+    if ((*g).in_cave == 0) {
+        printf("Локация: Лес | Карт пройдено: %d | Глубина: %d\n", (*g).journey_cards, (*g).depth);
+    } else {
+        printf("Локация: Пещера | Карт пройдено: %d | Глубина: %d\n", (*g).journey_cards, (*g).depth);
     }
-    else {
-        printf("Локация: Пещера\n");
+    printf("Последнее событие: %s\n", last_event); //вывод последнего события
+    if (monster_dmg != 0) {
+        printf("Монстер напал на вас и нанёс %d урона.\n", monster_dmg); //если хищник ударил
     }
-    printf("Карт пройдено: %d\n", (*g).journey_cards); //карт пройдено
-    printf("Глубина: %d\n", (*g).depth);         //глубина
 }
+
 
 
 int move_hero(GameMap *g, int dx, int dy) {    //создаём функцию которая принимает указатель коробки, направление по x/y, возвращает 0,1 или 2
@@ -155,10 +155,12 @@ int move_hero(GameMap *g, int dx, int dy) {    //создаём функцию �
         return 0; //незя за карту, возвращаем 0
     }
 
-    char target = (*g).net[new_x][new_y];      //создаём символ в котором написано что будет на новом шаге из сетки
-
-    if (target == '#' || target == 'T' || target == 'R') {       //если забор!? дерево!? камень!?
-        return 0; //нельзя идти, возвращаем 0
+    if (find_entity((*g).entities, (*g).entity_count, new_x, new_y) != -1) { //если там живое
+        return 3; //взаимодействие
+    }
+    char target = (*g).net[new_x][new_y];
+    if (target == '#') { //если забор
+        return 0; //нельзя идти
     }
 
     (*g).hero_xpos = new_x;     //смена координат x героя
@@ -172,7 +174,7 @@ int move_hero(GameMap *g, int dx, int dy) {    //создаём функцию �
 }
 
 
-void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отвечающая за приключение, принимает указатель мира, указатель на коробку игрока и указатель на время
+void adventure(GameMap *g, Player *p, GameTime *t, char item_names[][32]) { //функция, отвечающая за приключение, принимает указатель мира, указатель на коробку игрока и указатель на время
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
@@ -186,11 +188,16 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
         return;
     }
 
+    (*g).mined_count = 0; //пока добыто 0
+    (*g).killed_count = 0; //пока убито 0
+    char last_event[128] = "Вы вышли в поход...";
+    int monster_dmg = 0; //пока 0 урона
+
     generate_forest(g); //создаём лес внутри коробки
     int running = 1; //создаём число - флаг работы цикла
     char walk; //создаём символ движения
     while (running == 1) {
-        draw_map(g, p); //рисуем карту
+        draw_map(g, p, last_event, monster_dmg); //рисуем карту
         printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Амулет: %s | Этаж: %d | Время: %d:00\n", (*p).hp, (*p).max_hp, (*p).stamina, (*p).max_stamina, (*p).gold, (*p).activate_relic.name, (*g).depth, (*t).hour);
         printf("Действие (W/A/S/D, Q - выход, R = побег): ");
 
@@ -243,7 +250,7 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
         }
         int result = move_hero(g, dx, dy); //в result пишем 0, 1 или 2 в зависимости где мы
         if (result == 0) { //не смогли пройти
-            printf("Нет возможности идти: препятствие.\n");
+            strcpy(last_event, "Нет возможности идти: препятствие.");
         } else if (result == 1) { //смогли пройти
             if ((*p).activate_relic.type == relic_ring) {
                 (*p).stamina -= 2; //кольцо жадности тратит 2 стамины
@@ -257,9 +264,20 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
             }
             (*p).x = (*g).hero_xpos; //позиция игрока = позиция игрока в gamemap
             (*p).y = (*g).hero_ypos; //позиция игрока = позиция игрока в gamemap
+            strcpy(last_event, "Вы сделали шаг.");
+            move_monsters(g, p, &monster_dmg); //ход монстров
+
+        } else if (result == 3) { //упёрлись в объект или монстра
+        int idx = find_entity((*g).entities, (*g).entity_count, (*g).hero_xpos + dx, (*g).hero_ypos + dy);
+        if (idx != -1) {
+            interact_entity(g, p, idx, item_names, last_event); //взаимодействуем
+            move_monsters(g, p, &monster_dmg); //ход монстров
+        }
 
         } else if (result == 2) { //если вход/выход из пещеры
             if ((*g).in_cave == 0) { //если не в пещере
+                free_entities((*g).entities);
+                (*g).entities = NULL;
                 free_map((*g).net, (*g).x_height_map); //освободили сетку леса
                 generate_cave(g); //создали пещеру
                 if ((*p).activate_relic.type == relic_boots) {
@@ -284,6 +302,8 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
                 chance_relic(p); //считаем шанс на выпадение реликвии
 
             } else {
+                free_entities((*g).entities);
+                (*g).entities = NULL;
                 free_map((*g).net, (*g).x_height_map); //освобождаем карту
                 generate_forest(g); //создаём лес
                 if ((*p).activate_relic.type == relic_boots) {
@@ -310,8 +330,15 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
             (*p).x = (*g).hero_xpos; //позиция игрока = позиция игрока в gamemap
             (*p).y = (*g).hero_ypos; //позиция игрока = позиция игрока в gamemap
         }
-
-        if ((*p).stamina <= 0) { //если стамина закончилась
+        if ((*p).hp <= 0) { //если здоровье упало до 0 в бою
+            printf("Вы пали в бою. Спасатели унесли вас домой и забрали половину золота...\n");
+            (*p).gold /= 2;
+            (*p).hp = 10;
+            (*t).day += 1;
+            (*t).hour = 8;
+            running = 0;
+        } 
+        else if ((*p).stamina <= 0) { //если стамина закончилась
             printf("Силы покидают вас... \n Спасатели забрали половину золото за спасение.\n");
             (*p).gold /= 2; //с коробки игрока в 2 раза меньше золота
             running = 0;
@@ -322,6 +349,8 @@ void adventure(GameMap *g, Player *p, GameTime *t) { //функция, отве�
         }
     }
 
+    free_entities((*g).entities);
+    (*g).entities = NULL;
     free_map((*g).net, (*g).x_height_map); //освобождаем память сетки
     (*g).net = NULL; //сетка теперь ничего
     printf("Память карты очищена. Возврат в меню.\n");

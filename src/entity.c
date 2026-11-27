@@ -129,12 +129,12 @@ void interact_entity(GameMap *g, Player *p, int idx, char item_names[][32], char
             }
 
             if (added == 1) {
-                sprintf(last_event, "Добыл: %s", item_names[item_id]); //пишем название предмета из каталога
+                strcpy(last_event, "Ресурс добыт и добавлен в рюкзак!");
             } else {
-                sprintf(last_event, "Рюкзак полный. Предмет пропал..."); //если свободных слотов нет
+                strcpy(last_event, "Рюкзак полный. Предмет пропал..."); //если свободных слотов нет
             }
         } else { //если ресурс ещё не дорубили
-            sprintf(last_event, "Добыча: -%d прочности. Осталось: %d/%d hp", (*p).attack, (*g).entities[idx].hp, (*g).entities[idx].max_hp);
+            strcpy(last_event, "Добыча: удар по ресурсу.");
         }
     }
     
@@ -155,7 +155,7 @@ void interact_entity(GameMap *g, Player *p, int idx, char item_names[][32], char
             (*p).stamina = (*p).max_stamina; 
         }//не выше максимума
 
-        sprintf(last_event, "Вы съели целебный куст (+20 здоровья, +15 стамины)");
+        strcpy(last_event, "Вы съели целебный куст (+20 здоровья, +15 стамины)");
     }
     
     else if ((*g).entities[idx].type == ENT_MONSTER) { //если это монстр 'M'
@@ -183,15 +183,58 @@ void interact_entity(GameMap *g, Player *p, int idx, char item_names[][32], char
             }
 
             if (got_trophy == 1) {
-                sprintf(last_event, "Монстр убит: -%d hp. Награда: %d золота, трофей (%s)", dmg_to_mob, gold_drop, item_names[(*g).entities[idx].drop_item_id]);
+                strcpy(last_event, "Монстр убит! Получено золото и трофей!");
             } else {
-                sprintf(last_event, "Монстр убит: -%d hp. Награда: %d золота.", dmg_to_mob, gold_drop);
+                strcpy(last_event, "Монстр убит! Получено золото.");
             }
         } else { //если монстр выжил, он бьёт
             int dmg_to_hero = (*g).entities[idx].attack - ((*p).defense / 2); //урон героя = аттака атакующего - (защита / 2)
             if (dmg_to_hero < 1) dmg_to_hero = 1; //не менее 1 урона
             (*p).hp -= dmg_to_hero; //отнимаем здоровье у героя
-            sprintf(last_event, "Битва. Вы нанесли %d урона (у врага %d/%d hp). Враг нанёс %d урона.", dmg_to_mob, (*g).entities[idx].hp, (*g).entities[idx].max_hp, dmg_to_hero);
+            strcpy(last_event, "Битва. Вы ударили монстра. Он ударил в ответ...");
         }
     }
 }
+
+
+void move_monsters(GameMap *g, Player *p, int *monster_dmg) { //ход монстров в фазу апдейт
+    *monster_dmg = 0;
+    if ((*g).entities == NULL || p == NULL) { //защита
+        return;
+    }
+
+    for (int i = 0; i != (*g).entity_count; i++) { //перебор всех сущностей
+        if ((*g).entities[i].is_alive == 0 || (*g).entities[i].type != ENT_MONSTER) { //если мёртв или не монстр
+            continue; //пропускаем
+        }
+
+        int mx = (*g).entities[i].x; //текущий x монстра
+        int my = (*g).entities[i].y; //текущий y монстра
+
+        int dir = rand() % 4; //случайное направление (0-вверх, 1-вниз, 2-влево, 3-вправо)
+        if (dir == 0) mx -= 1;
+        else if (dir == 1) mx += 1;
+        else if (dir == 2) my -= 1;
+        else if (dir == 3) my += 1;
+
+        if (mx == -1 || mx == (*g).x_height_map || my == -1 || my == (*g).y_width_map) { //нельзя за границы карты
+            continue;
+        }
+
+        if (mx == (*g).hero_xpos && my == (*g).hero_ypos) { //если монстр шагает на клетку игрока
+            int dmg = (*g).entities[i].attack - ((*p).defense / 2); //урон = урон атакующего - (защита защищающегося / 2)
+            if (dmg < 1) dmg = 1; //не менее 1 урона
+            (*p).hp -= dmg; //наносим первый удар игроку
+            *monster_dmg += dmg; //записываем сколько урона нанёс монстр
+            continue;
+        }
+
+        if ((*g).net[mx][my] == '.' && find_entity((*g).entities, (*g).entity_count, mx, my) == -1) {
+            //если на клетке трава и там нет других живых объектов
+            (*g).entities[i].x = mx; //монстр шаг сделал по x
+            (*g).entities[i].y = my; //монстр шаг сделал по y
+        }
+    }
+}
+
+
