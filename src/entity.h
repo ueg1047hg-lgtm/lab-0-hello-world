@@ -1,5 +1,6 @@
 #ifndef ENTITY_H //защита от двойного объявления
 #define ENTITY_H //защита от двойного объявления
+#include "player.h"
 
 enum EntityType { //типы сущностей на карте
     ENT_TREE, //дерево
@@ -24,5 +25,6 @@ typedef struct { //коробка сущности на этаже
 Entity* create_entities(int count); //выделение памяти под массив сущностей
 void free_entities(Entity *entities); //очистка памяти массива сущностей
 int find_entity(Entity *entities, int count, int x, int y); //поиск entity по координатам
+typedef struct GameMap GameMap;
 
 #endif

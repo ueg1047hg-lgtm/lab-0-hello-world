@@ -34,7 +34,7 @@ int main() {
     srand(time(NULL));             //рандом зависит от времени, чтобы не было повторений последовательности
     SetConsoleCP(65001); //для русский язык
     SetConsoleOutputCP(65001); //для русский язык
-    printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+    skip_not_pause();
     char item_names[10][32]; //массив с именами предметов
     load__item_names(item_names); //загрузили название предметов из items.txt
     Player *hero = NULL; //создали указатель hero, там пусто
@@ -68,15 +68,8 @@ int main() {
                 my_pause();
                 break;
 
-            case 2: //работа по часам
-                printf("Сколько часов ждать?\n");
-                int work;
-                if (scanf("%d", &work) != 1) { //если ввод не является числом
-                    scanf("%*s");
-                    printf("Неверное значение\n");
-                } else {
-                    wait_time(&time, work); //принимает указатель на час/день и время работы в часах
-                }
+            case 2: // ждать время
+                wait_time(&time);
                 my_pause();
                 break;
 
@@ -131,34 +124,19 @@ int main() {
                 my_pause();
                 break;
 
-            case 13: //добавить/перезаписать персонажа
-                if (hero != NULL) {
-                    printf("Персонаж уже создан. Пересоздать?(1-да; 0-нет)");
-                    int confirm;
-
-                    if (scanf("%d", &confirm) != 1) {
-                        scanf("%*s");
-                        printf("Неверное значение\n");
-                        my_pause();
-                        break; //защита
-                    }
-
-                    if (confirm != 1) {
-                        printf("Отмена.\n");
-                        my_pause();
-                        break;
-                    }
-                    delete_player(hero);
-                }
-                getchar();
-                hero = create_player();
-                my_pause();
+            case 13: // создать/пересоздать персонажа
+                hero = recreate_player(hero);
+                skip_not_pause();
                 break;
+
         }
     }
 
     if (world.net != NULL) {
         free_map(world.net, world.x_height_map); //освобождаем память, принимает на вход адрес сетки карты и высоту сетки
+    }
+    if (world.entities != NULL) {
+        free_entities(world.entities);
     }
     delete_player(hero); //удалить игрока, принимаем на вход указатель на героя
     return 0;

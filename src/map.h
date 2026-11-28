@@ -5,7 +5,7 @@
 #include "entity.h" //entity.h для работы функций
 #define GOLD_CONST 10 //константа для золота
 
-typedef struct {    //коробка данных про карту
+typedef struct GameMap {    //коробка данных про карту
     char **net;   // сетка карты(указатель на указатель)
     int x_height_map;       // Высота сетки x
     int y_width_map;       // ширина сетки y

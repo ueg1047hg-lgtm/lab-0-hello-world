@@ -4,7 +4,7 @@
 #include "player.h" //структура player.h
 
 
-Player* create_player(void) { //функция возвращает адрес на игрока
+Player* create_player(void) { // возвращает адрес на игрока
     Player *p = (Player*)malloc(sizeof(Player)); //выделяем память с sizeof(Player) байт с адресом на Player
                                                  //и записываем адрес в p
     if (p == NULL) {
@@ -42,7 +42,32 @@ Player* create_player(void) { //функция возвращает адрес �
 }
 
 
-void delete_player(Player *p) { //функция принимает указатель на коробку игрока
+Player* recreate_player(Player *p) { // пересоздание героя, возвращает create_player(), который возвращает адрес на игрока
+    //принимает игрока
+    if (p != NULL) { // если персонаж уже есть
+        printf("Персонаж уже создан. Пересоздать? (1 - да; 0 - нет): ");
+        int confirm;
+
+        if (scanf("%d", &confirm) != 1) { // защита
+            scanf("%*s");
+            printf("Неверное значение\n");
+            return p; // возвращаем всё как было
+        }
+
+        if (confirm != 1) { // если нажали не 1
+            printf("Отмена.\n");
+            return p; // возвращаем всё как было
+        }
+        delete_player(p); // удаляем старого из памяти
+    }
+
+    getchar(); // съедаем символ Enter перед вводом имени в create_player
+    return create_player(); // фукнция создать игрока
+}
+
+
+void delete_player(Player *p) { //удаляет игрока + освобождает память
+    //принимает указатель на коробку игрока
     if (p == NULL) { //если пустой то пропускаем
         return;
     }
@@ -51,7 +76,8 @@ void delete_player(Player *p) { //функция принимает указат
 }
 
 
-void show_card(Player *p, char item_names[][32]) { //функция принимает указатель игрока/название предметов
+void show_card(Player *p, char item_names[][32]) { //показ карточки героя
+    //принимает указатель игрока/название предметов
     if (p == NULL) {
         printf("ОШИБКА: Персонажа нет...\n"); //защита, если в p просто ничего нет
         return;
@@ -84,6 +110,7 @@ void show_card(Player *p, char item_names[][32]) { //функция приним
 
 
 void show_inventory(Player *p, char item_names[][32]) {         //3 пункт меню
+    //принимает игрока, предметы
     if (p == NULL) { //защита если почему то пустая коробка
         printf("ОШИБКА: Персонажа нет...\n");
         return;
@@ -92,12 +119,13 @@ void show_inventory(Player *p, char item_names[][32]) {         //3 пункт �
         int value = (*p).inventory[i]; //кол-во предмета
         int slot = i; //слот
         const char *name = item_names[(*p).inventory_id[i]]; //имя предмета
-        printf("Слот %d: [%d] - %s, id = %d\n",slot,value,name, (*p).inventory_id[i]); //вывод 
+        printf("Слот %d: [%d шт.] - %s, id = %d\n",slot,value,name, (*p).inventory_id[i]); //вывод 
     }
 }
 
 
 void put_item(Player *p) {             //4 пункт меню
+    //принимает игрока
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
@@ -139,6 +167,7 @@ void put_item(Player *p) {             //4 пункт меню
 
 
 void drop_item(Player *p) {       //5 пункт меню
+    //принимает игрока
 
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
@@ -165,6 +194,7 @@ void drop_item(Player *p) {       //5 пункт меню
 
 
 void clear_trash(Player *p) {        //6 пункт меню
+    //принимает игрока
 
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
@@ -201,6 +231,7 @@ void clear_trash(Player *p) {        //6 пункт меню
 
 
 void search_n_name(Player *p, char item_names[][32]) { //поиск по имени
+    //принимает игрока, предметы
 
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
@@ -239,7 +270,7 @@ void search_n_name(Player *p, char item_names[][32]) { //поиск по име�
 }
 
 
-Relic get_random_relic(void) { //дать любую реликвию
+Relic get_random_relic(void) { //возвращает коробку реликвии
     Relic random; //коробка с типом и именем
     random.type = (RelicEffect)(rand()%3+1); //присваивает 0, 1 или 2, с учётом +1: 1 или 2 или 3(тип либо кольцо/сапоги/камень благодаря enum)
     if (random.type == relic_ring) { //если тип совпал с кольцом
@@ -256,6 +287,7 @@ Relic get_random_relic(void) { //дать любую реликвию
 
 
 void show_relic(Player *p) { //показать реликвию
+    //принимает игрока
     if (p == NULL){ //защита
         return;
     }
@@ -268,7 +300,9 @@ void show_relic(Player *p) { //показать реликвию
     }
 }
 
-void chance_relic(Player *p) {
+
+void chance_relic(Player *p) { //шанс на выпадение реликвии
+    //принимает игрока
     if (p == NULL) { //защита
         return;
     }
@@ -294,3 +328,4 @@ void chance_relic(Player *p) {
         printf("Вы продали амулет за 25 золота\n");
     }
 }
+

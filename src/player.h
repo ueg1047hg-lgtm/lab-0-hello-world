@@ -39,6 +39,7 @@ void put_item(Player *p); //4 пункт меню
 void drop_item(Player *p); //5 пункт меню
 void clear_trash(Player *p); //6 пункт меню
 void search_n_name(Player *p, char item_names[][32]); //7 пункт меню
+Player* recreate_player(Player *p); // создание или пересоздание персонажа с подтверждением
 Relic get_random_relic(void); //дать рандом реликвию
 void show_relic(Player *p); //показать реликвию
 void chance_relic(Player *p); //шанс на реликвию

@@ -10,7 +10,18 @@ void my_pause(void) {                  // пауза между выбором �
 }
 
 
+void skip_not_pause(void) { //не пауза
+    printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+}
+
+
+void sleep(void) { //сон
+    Sleep(2500);
+}
+
+
 void load__item_names(char item_names[][32]) {           //функция для предметов
+    //принимает предметы
     FILE *file = fopen("items.txt", "r"); //Открывать файл в формате r - read
     if (file == NULL) {
         printf("Пустой/не найден items.txt, Стандартные значение приняты");
@@ -41,17 +52,26 @@ void load__item_names(char item_names[][32]) {           //функция для
         }
         id++; //прибавка к счётчику
     }
-    fclose(file);
+    fclose(file); //закрыл файл
 }
 
 
-void show_time(GameTime *t) {                      //1 пункт меню - ВРЕМЯ(функция принимает указатель на gametime коробку)
+void show_time(GameTime *t) {                      //1 пункт меню - ВРЕМЯ
+    //принимает игровое время
     printf("Текущее время: День %d, %d:00\n", (*t).day, (*t).hour); //вывод времени
 }
 
 
-int wait_time(GameTime *t, int hours) {             //2 пункт меню(функция принимает указатель на коробку и n часов, возвращает 
-                                                    //1 если успешно и 0 если нет))
+int wait_time(GameTime *t) {             //2 пункт меню(возвращает 1 - успешно, 0 - если нет)
+    //принимает игровое время
+    printf("Сколько часов ждать?\n");
+    int hours;
+    if (scanf("%d", &hours) != 1) { // если ввели не число
+        scanf("%*s");
+        printf("Неверное значение\n");
+        return 0;
+    }
+    
     if (hours <= 0) { //если часы меньше 0
         printf("Неверный ввод часов\n");
         return 0; // защита при минус значениях
@@ -78,6 +98,7 @@ int wait_time(GameTime *t, int hours) {             //2 пункт меню(фу
 
 
 void write_diary(GameTime *t, Player *p, char item_names[][32]) {       //8 пункт меню
+    //принимает игровое время, игрока, предметы
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
@@ -91,6 +112,8 @@ void write_diary(GameTime *t, Player *p, char item_names[][32]) {       //8 пу
 
     fprintf(file, "%s\n", (*p).name); //вводим имя фермера в txt
     fprintf(file, "День %d, %d:00\n", (*t).day, (*t).hour); //день, время
+    fprintf(file, "Здоровье: %d/%d | Выносливость: %d/%d | Золото: %d\n", (*p).hp, (*p).max_hp, (*p).stamina, (*p).max_stamina, (*p).gold);
+    fprintf(file, "Атака: %d | Защита: %d | Амулет: %s\n", (*p).attack, (*p).defense, (*p).activate_relic.name);
     fprintf(file, "Инвентарь:\n"); //инвентарь
 
     for (int i = 0; i < MAX_ITEMS; i++) { //от 0 до 9 цикл
@@ -106,6 +129,8 @@ void write_diary(GameTime *t, Player *p, char item_names[][32]) {       //8 пу
 
     printf("%s\n", (*p).name); //имя
     printf("День %d, %d:00\n", (*t).day, (*t).hour); //день, час
+    printf("Здоровье: %d/%d | Выносливость: %d/%d | Золото: %d\n", (*p).hp, (*p).max_hp, (*p).stamina, (*p).max_stamina, (*p).gold);
+    printf("Атака: %d | Защита: %d | Амулет: %s\n", (*p).attack, (*p).defense, (*p).activate_relic.name);
     printf("Инвентарь:\n");
     for (int i = 0; i < MAX_ITEMS; i++) { //цикл по константе
         int id = (*p).inventory_id[i]; //айди и коробки игрока
@@ -117,6 +142,7 @@ void write_diary(GameTime *t, Player *p, char item_names[][32]) {       //8 пу
 
 
 void sleep_time(GameTime *t, Player *p) {
+    //принимает игровое время, игрока
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
@@ -132,6 +158,7 @@ void sleep_time(GameTime *t, Player *p) {
 
 
 void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {                //9 пункт меню
+    //принимает игровое время, игрока, предметы
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
@@ -197,4 +224,3 @@ void bulletin_board(GameTime *t, Player *p, char item_names[][32]) {            
     printf("\n");
     printf("Результат записан в output.txt\n");
 }
-

@@ -4,7 +4,8 @@
 #include "entity.h" //entity.h для работы функций
 #include "map.h" //map.h для работы функций
 
-Entity* create_entities(int count) { //функция выделяет память под массив сущностей
+Entity* create_entities(int count) { //функция выделяет память под массив сущностей, возвращает адрес массива
+    //принимаем количество
     if (count <= 0) { //если нет ничего
         return NULL;
     }
@@ -17,7 +18,8 @@ Entity* create_entities(int count) { //функция выделяет памя�
 }
 
 
-void free_entities(Entity *entities) { //функция очистки памяти массива сущностей
+void free_entities(Entity *entities) { //функция очистки памяти массива сущностей, освобождает память
+    //принимаем адрес массива
     if (entities == NULL) { //если и так пустой, пропускаем
         return;
     }
@@ -26,7 +28,8 @@ void free_entities(Entity *entities) { //функция очистки памя�
 }
 
 
-int find_entity(Entity *entities, int count, int x, int y) { //ищем живое на клетках (x, y)
+int find_entity(Entity *entities, int count, int x, int y) { //ищем живое на x,y , при успехе = вернуть номер живого в массиве, провал = -1
+    //принимаем адрес массива, количество, x,y
     if (entities == NULL) { //защита
         return -1;
     }
@@ -39,24 +42,21 @@ int find_entity(Entity *entities, int count, int x, int y) { //ищем живо
 }
 
 
-void generate_entities(GameMap *g) { //создаём и расставляем сущности внутри коробки GameMap
+void generate_entities(GameMap *g) { //создаём и расставляем сущности внутри GameMap
+    //принимаем коробку мира
     int area = ((*g).x_height_map - 2) * ((*g).y_width_map - 2); //считаем внутреннюю площадь карты без стен
     (*g).entity_count = area / 8; //около 12% клеток будут заняты сущностями (пишем прямо в коробку мира!)
     if ((*g).entity_count < 3) { //если карта мелкая, ставим 3 объекта
         (*g).entity_count = 3;
     }
-
-    (*g).entities = create_entities((*g).entity_count); //выделяем память и сохраняем адрес в коробку мира
+    (*g).entities = create_entities((*g).entity_count); //функция, сохраняем адрес в коробку мира
     if ((*g).entities == NULL) { //если память не выделилась
         (*g).entity_count = 0;
         return;
     }
-
-    float mult = 1.0f + (*g).depth * 0.2f; //коэффицент усиления сущностей, зависит от глубины из коробки мира
-
+    float mult = 1.0f + ((*g).depth + (*g).journey_cards) * 0.2f; //коэффицент усиления сущностей, зависит от глубины из коробки мира и пройденных карт
     for (int i = 0; i < (*g).entity_count; i++) { //заполняем каждую коробку в массиве
         (*g).entities[i].is_alive = 1; //объект живой
-
         int rx, ry;
         while (1) { //ищем свободную клетку травы
             rx = rand() % ((*g).x_height_map - 2) + 1; //случайный x внутри стен
@@ -68,136 +68,154 @@ void generate_entities(GameMap *g) { //создаём и расставляем 
         }
         (*g).entities[i].x = rx; //записываем x
         (*g).entities[i].y = ry; //записываем y
-
-        int r = rand() % 100; //случайное число от 0 до 99
-        if (r < 35) { //35% шанс на дерево
-            (*g).entities[i].type = ENT_TREE; //вносим тип как дерево в коробку
-            (*g).entities[i].symbol = 'T'; //вводим символ в коробку
-            (*g).entities[i].max_hp = (int)(15 * mult); //прочность растёт коэффицентно
-            (*g).entities[i].hp = (*g).entities[i].max_hp; //hp вводим какое
-            (*g).entities[i].attack = 0; //дерево не бьёт(пока что)
-            (*g).entities[i].defense = 0;
-            (*g).entities[i].drop_item_id = 1; //айди 1 - Дерево
-        } else if (r < 65) { //30% шанс на камень
-            (*g).entities[i].type = ENT_ROCK; //тип = камень
-            (*g).entities[i].symbol = 'R'; //символ
-            (*g).entities[i].max_hp = (int)(20 * mult); //камень прочный
-            (*g).entities[i].hp = (*g).entities[i].max_hp; //hp 
-            (*g).entities[i].attack = 0; //камень не бьёт(пока что)
-            (*g).entities[i].defense = 0;
-            (*g).entities[i].drop_item_id = 2; //айди 2 - Камень
-        } else if (r < 80) { //15% шанс на целебный куст
-            (*g).entities[i].type = ENT_HEAL;
-            (*g).entities[i].symbol = '+';
-            (*g).entities[i].max_hp = 1;
-            (*g).entities[i].hp = 1;
-            (*g).entities[i].attack = 0;
-            (*g).entities[i].defense = 0;
-            (*g).entities[i].drop_item_id = 0; //куст не падает, он лечит
-        } else { //20% шанс на монстра
-            (*g).entities[i].type = ENT_MONSTER;
-            (*g).entities[i].symbol = 'M';
-            (*g).entities[i].max_hp = (int)(25 * mult); //здоровье монстра коэффицетно
-            (*g).entities[i].hp = (*g).entities[i].max_hp;
-            (*g).entities[i].attack = (int)(6 * mult); //урон монстра коэффицетно
-            (*g).entities[i].defense = (int)(2 * mult); //защита монстра коэффицетно
-            (*g).entities[i].drop_item_id = 3; //айди 3 - трофей выпадет
+        int r = rand() % 100; // случайное число от 0 до 99
+        if (r < 35) { // 35% шанс на дерево
+            int hp = (int)(15 * mult);
+            (*g).entities[i] = (Entity){ENT_TREE, 'T', rx, ry, hp, hp, 0, 0, 1, 1};
+        } else if (r < 65) { // 30% шанс на камень
+            int hp = (int)(20 * mult);
+            (*g).entities[i] = (Entity){ENT_ROCK, 'R', rx, ry, hp, hp, 0, 0, 2, 1};
+        } else if (r < 80) { // 15% шанс на целебный куст
+            (*g).entities[i] = (Entity){ENT_HEAL, '+', rx, ry, 1, 1, 0, 0, 0, 1};
+        } else { // 20% шанс на монстра
+            int hp = (int)(25 * mult);
+            int trophy_loot = rand() % 9 + 1; //случайный трофей = случайный предмет
+            (*g).entities[i] = (Entity){ENT_MONSTER, 'M', rx, ry, hp, hp, (int)(6 * mult), (int)(2 * mult), trophy_loot, 1};
         }
     }
 }
 
 
-void interact_entity(GameMap *g, Player *p, int idx, char item_names[][32], char *last_event) { //взаимодействие игрока с существом
-                                                                                                // под номером idx
-    (*p).stamina -= 2; //тратим 2 выносливости на действие
-
-    if ((*g).entities[idx].type == ENT_TREE || (*g).entities[idx].type == ENT_ROCK) { //если это дерево или камень
-        (*g).entities[idx].hp -= (*p).attack; //уменьшаем хп на атаку
-
-        if ((*g).entities[idx].hp <= 0) { //если прочность упала до <=0
-            (*g).entities[idx].is_alive = 0; //оно умерло
-            (*g).mined_count++; //+1 добытый ресурс в статистику похода
-            int item_id = (*g).entities[idx].drop_item_id; //берём айди предмета (1-дерево, 2-камень)
-            int added = 0; //флаг, влезло ли в рюкзак
-            for (int i = 0; i < MAX_ITEMS; i++) { //перебор, ищем первый свободный слот (равный 0)
-                if ((*p).inventory[i] == 0) { //если слот пустой
-                    (*p).inventory[i] = 1; //кладём 1 штуку
-                    (*p).inventory_id[i] = item_id; //записываем айди предмета
-                    added = 1; //отмечаем, что положили
-                    break; //выходим из цикла
-                }
-            }
-
-            if (added == 1) {
-                strcpy(last_event, "Ресурс добыт и добавлен в рюкзак!");
-            } else {
-                strcpy(last_event, "Рюкзак полный. Предмет пропал..."); //если свободных слотов нет
-            }
-        } else { //если ресурс ещё не дорубили
-            strcpy(last_event, "Добыча: удар по ресурсу.");
+int give_item(Player *p, int item_id) { // кладём 1 предмет в первый пустой слот рюкзака(успех = 1, провал = 0)
+    //принимаем игрока, айди предмета
+    for (int i = 0; i < MAX_ITEMS; i++) {
+        if ((*p).inventory[i] > 0 && (*p).inventory_id[i] == item_id) { //если кол-во > 0 И айди совпадает с айди предмета
+            (*p).inventory[i] += 1; // +1 в инвентарь
+            return 1;
         }
     }
-    
-    else if ((*g).entities[idx].type == ENT_HEAL) { //если это целебный куст '+'
-        (*g).entities[idx].is_alive = 0; //куст умер
-        (*g).hero_xpos = (*g).entities[idx].x; //герой встаёт на клетку куста
-        (*g).hero_ypos = (*g).entities[idx].y;
-        (*p).x = (*g).hero_xpos; //обновили координаты в коробке игрока
-        (*p).y = (*g).hero_ypos;
-
-        (*p).hp += 20; // +20 здоровья
-        if ((*p).hp > (*p).max_hp) {
-            (*p).hp = (*p).max_hp;
-        } //не выше максимума
-
-        (*p).stamina += 15; // +15 выносливости
-        if ((*p).stamina > (*p).max_stamina) {
-            (*p).stamina = (*p).max_stamina; 
-        }//не выше максимума
-
-        strcpy(last_event, "Вы съели целебный куст (+20 здоровья, +15 стамины)");
-    }
-    
-    else if ((*g).entities[idx].type == ENT_MONSTER) { //если это монстр 'M'
-        int dmg_to_mob = (*p).attack - ((*g).entities[idx].defense / 2); //урон = атака бьющего - (защита защищающегося / 2),
-        if (dmg_to_mob < 1) dmg_to_mob = 1; //но не менее 1 ед. урона
-        (*g).entities[idx].hp -= dmg_to_mob; //наносим урон монстру
-
-        if ((*g).entities[idx].hp <= 0) { //если у монстра нет хп
-            (*g).entities[idx].is_alive = 0; //монстр умер
-            (*g).killed_count++; //+1 убитый монстр в статистику
-            int gold_drop = 15 + (*g).depth * 5; //награда золотом (растёт с глубиной)
-            (*p).gold += gold_drop; //добавляем золото игроку
-
-            int got_trophy = 0; //флаг выпадения трофея
-            if ((rand() % 100) < 13) { //с шансом 13% падает трофейный предмет
-                int item_id = (*g).entities[idx].drop_item_id;
-                for (int i = 0; i < MAX_ITEMS; i++) {
-                    if ((*p).inventory[i] == 0) {
-                        (*p).inventory[i] = 1;
-                        (*p).inventory_id[i] = item_id;
-                        got_trophy = 1;
-                        break;
-                    }
-                }
-            }
-
-            if (got_trophy == 1) {
-                strcpy(last_event, "Монстр убит! Получено золото и трофей!");
-            } else {
-                strcpy(last_event, "Монстр убит! Получено золото.");
-            }
-        } else { //если монстр выжил, он бьёт
-            int dmg_to_hero = (*g).entities[idx].attack - ((*p).defense / 2); //урон героя = аттака атакующего - (защита / 2)
-            if (dmg_to_hero < 1) dmg_to_hero = 1; //не менее 1 урона
-            (*p).hp -= dmg_to_hero; //отнимаем здоровье у героя
-            strcpy(last_event, "Битва. Вы ударили монстра. Он ударил в ответ...");
+    for (int i = 0; MAX_ITEMS > i; i++) {  //если нет совпадения по айди предмету, то перебор
+        if ((*p).inventory[i] == 0) { //если есть пустое место в инвентаре
+            (*p).inventory[i] = 1; //добавляем кол-во +1
+            (*p).inventory_id[i] = item_id; //айди пишем в инвентарь
+            return 1;
         }
+    }
+    return 0; // свободных слотов нет
+}
+
+
+void interact_resource(GameMap *g, Player *p, int idx, int total_attack, char item_names[][32], char *last_event) { //взаимодействие с ресурсом
+    //принимает карту мира, игрока, номер объекта в массиве, силу удара, таблицу названий предметов, последнее событие
+    (*g).entities[idx].hp -= total_attack; //отнимаем hp объекта
+
+    if ((*g).entities[idx].hp <= 0) { //если хп меньше 0 
+        (*g).entities[idx].is_alive = 0; //объект умирает
+        (*g).mined_count++; //+1 к добытым ресам
+        int item_id = (*g).entities[idx].drop_item_id; //получаем айди предмета
+
+        if (give_item(p, item_id) == 1) { //если предмет положился в рюкзак
+            sprintf(last_event, "Вы добыли: %s", item_names[item_id]);
+        } else { //иначе
+            sprintf(last_event, "Рюкзак полный. %s пропал...", item_names[item_id]);
+        }
+    } else {
+        sprintf(last_event, "Добыча: удар по ресурсу (осталось %d/%d прочности).", (*g).entities[idx].hp, (*g).entities[idx].max_hp);
+
+    }
+}
+
+
+void interact_heal(GameMap *g, Player *p, int idx, char *last_event) { // целебный куст
+    //принимает карту мира, игрока, номер объекта в массиве, последнее событие
+    (*g).entities[idx].is_alive = 0; //куст мёртв
+    (*g).hero_xpos = (*g).entities[idx].x; //меняем позицию героя x в коробке мира
+    (*g).hero_ypos = (*g).entities[idx].y; //меняем позицию героя y в коробке мира
+    (*p).x = (*g).hero_xpos; //записываем в коробку игрока x
+    (*p).y = (*g).hero_ypos; //записываем в коробку игрока y
+
+    (*p).hp += 20; //добавляем hp в коробку игрока
+    if ((*p).hp > (*p).max_hp) { //если хп >максимального
+        (*p).hp = (*p).max_hp; //хп = максимальному
+    }
+
+    (*p).stamina += 15; //получаем стамину
+    if ((*p).stamina > (*p).max_stamina) {
+        (*p).stamina = (*p).max_stamina;
+    }
+
+    strcpy(last_event, "Вы съели целебный куст (+20 здоровья, +15 стамины)");
+}
+
+
+void interact_monster(GameMap *g, Player *p, int idx, int total_attack, int total_defense, char *last_event) { // взаимодействие с монстром
+    //принимаем карту мира, игрока, номер объекта в массиве, атаку, защиту, последнее событие
+    int dmg_to_mob = total_attack - ((*g).entities[idx].defense / 2); //атака мобу = атаке - (защита монстра / 2)
+    if (1 > dmg_to_mob) { //если урон меньше 1
+        dmg_to_mob = 1; //урон по монстру = 1
+    }
+    (*g).entities[idx].hp -= dmg_to_mob; //отнимаем хп у моба
+
+    if (0 >= (*g).entities[idx].hp) { //если 0>= хп моба
+        (*g).entities[idx].is_alive = 0; //моб мёртв
+        (*g).killed_count++; //+1 к кол-ву убитых
+        (*p).gold += 15 + (*g).depth * 5; //+ 15 + глубину * 5 золота в карман игрока
+
+        if (13 > (rand() % 100) && give_item(p, (*g).entities[idx].drop_item_id) == 1) { //если (шанс 13%) И получили предмет/награду в инвентарь
+            strcpy(last_event, "Монстр убит! Получено золото и трофей.");
+        } else {
+            strcpy(last_event, "Монстр убит! Получено золото.");
+        }
+    } else {
+        int dmg_to_hero = (*g).entities[idx].attack - (total_defense / 2); //урон герою = атака моба - (защита / 2)
+        if (1 > dmg_to_hero) { //минимум 1 урон
+            dmg_to_hero = 1;
+        }
+        (*p).hp -= dmg_to_hero; //отнимаем хп герою
+        sprintf(last_event, "Битва: вы нанесли %d урона (у монстра %d/%d HP). Он ударил в ответ на %d...", dmg_to_mob, (*g).entities[idx].hp, (*g).entities[idx].max_hp, dmg_to_hero);
+
+    }
+}
+
+
+void interact_entity(GameMap *g, Player *p, int idx, char (*item_names)[32], char *last_event) { // взаимодействия со всеми сущностями
+    //принимаем карту мира, игрока, номер объекта в массиве, предметы, последнее событие
+    int total_attack = (*p).attack; //тотал атак = атака игрока
+    int total_defense = (*p).defense; //тотал защита = защита игрока
+    for (int i = 0; i != MAX_ITEMS; i++) { //перебор по предметам
+        if ((*p).inventory[i] > 0 && (*p).inventory_id[i] == 4) { //если кол-во > 0 и айди предмета = 4
+            total_attack += 3; //атака увеличивается за счёт мотыги
+        }
+        if ((*p).inventory[i] > 0 && (*p).inventory_id[i] == 9) { //если кол-во > 0 и айди предмета = 9
+            total_defense += 2; //защита увеличивается за счёт рюкзака
+        }
+    }
+
+    (*p).stamina -= 2; //стамина за взаимодействие с сущностью отнимает -2
+
+    if ((*g).entities[idx].type == ENT_TREE || (*g).entities[idx].type == ENT_ROCK) { //если тип дерево или камень
+        interact_resource(g, p, idx, total_attack, item_names, last_event); //вызываем функцию взаимодействия с ресурсом
+    } else if ((*g).entities[idx].type == ENT_HEAL) { //если целебный куст
+        interact_heal(g, p, idx, last_event); //функция куста
+    } else if ((*g).entities[idx].type == ENT_MONSTER) { //если монстр
+        interact_monster(g, p, idx, total_attack, total_defense, last_event); //функция монстра
     }
 }
 
 
 void move_monsters(GameMap *g, Player *p, int *monster_dmg) { //ход монстров в фазу апдейт
+    //принимает коробку мира, игрока, урон монстра
+    int total_attack = (*p).attack; //базовая атака
+    int total_defense = (*p).defense; //базовая защита
+    for (int i = 0; i < MAX_ITEMS; i++) { //проверяем рюкзак
+        if ((*p).inventory[i] > 0 && (*p).inventory_id[i] == 4) { //если есть Мотыга (id=4)
+            total_attack += 3;
+        }
+        if ((*p).inventory[i] > 0 && (*p).inventory_id[i] == 9) { //если есть Рюкзак (id=9)
+            total_defense += 2;
+        }
+    }
+
     *monster_dmg = 0;
     if ((*g).entities == NULL || p == NULL) { //защита
         return;
@@ -222,7 +240,7 @@ void move_monsters(GameMap *g, Player *p, int *monster_dmg) { //ход монс�
         }
 
         if (mx == (*g).hero_xpos && my == (*g).hero_ypos) { //если монстр шагает на клетку игрока
-            int dmg = (*g).entities[i].attack - ((*p).defense / 2); //урон = урон атакующего - (защита защищающегося / 2)
+            int dmg = (*g).entities[i].attack - (total_defense / 2); //урон = урон атакующего - (защита защищающегося / 2)
             if (dmg < 1) dmg = 1; //не менее 1 урона
             (*p).hp -= dmg; //наносим первый удар игроку
             *monster_dmg += dmg; //записываем сколько урона нанёс монстр
