@@ -112,6 +112,7 @@ void interact_resource(GameMap *g, Player *p, int idx, int total_attack, char it
     if ((*g).entities[idx].hp <= 0) { //если хп меньше 0 
         (*g).entities[idx].is_alive = 0; //объект умирает
         (*g).mined_count++; //+1 к добытым ресам
+        (*p).stats.resources_mined++; // +1 к добытым ресам в стате игрока
         int item_id = (*g).entities[idx].drop_item_id; //получаем айди предмета
 
         if (give_item(p, item_id) == 1) { //если предмет положился в рюкзак
@@ -129,6 +130,7 @@ void interact_resource(GameMap *g, Player *p, int idx, int total_attack, char it
 void interact_heal(GameMap *g, Player *p, int idx, char *last_event) { // целебный куст
     //принимает карту мира, игрока, номер объекта в массиве, последнее событие
     (*g).entities[idx].is_alive = 0; //куст мёртв
+    (*p).stats.resources_mined++; // +1 к ресам в стату героя
     (*g).hero_xpos = (*g).entities[idx].x; //меняем позицию героя x в коробке мира
     (*g).hero_ypos = (*g).entities[idx].y; //меняем позицию героя y в коробке мира
     (*p).x = (*g).hero_xpos; //записываем в коробку игрока x
@@ -154,11 +156,15 @@ void interact_monster(GameMap *g, Player *p, int idx, int total_attack, int tota
     if (1 > dmg_to_mob) { //если урон меньше 1
         dmg_to_mob = 1; //урон по монстру = 1
     }
+    if (dmg_to_mob > (*p).stats.max_dmg_dealt) { // если побили рекорд ударом
+    (*p).stats.max_dmg_dealt = dmg_to_mob; // запись рекорда нанесённого урона
+    }
     (*g).entities[idx].hp -= dmg_to_mob; //отнимаем хп у моба
 
     if (0 >= (*g).entities[idx].hp) { //если 0>= хп моба
         (*g).entities[idx].is_alive = 0; //моб мёртв
         (*g).killed_count++; //+1 к кол-ву убитых
+        (*p).stats.monsters_killed++; // +1 к убитым тварям в стату героя
         (*p).gold += 15 + (*g).depth * 5; //+ 15 + глубину * 5 золота в карман игрока
 
         if (13 > (rand() % 100) && give_item(p, (*g).entities[idx].drop_item_id) == 1) { //если (шанс 13%) И получили предмет/награду в инвентарь
@@ -170,6 +176,9 @@ void interact_monster(GameMap *g, Player *p, int idx, int total_attack, int tota
         int dmg_to_hero = (*g).entities[idx].attack - (total_defense / 2); //урон герою = атака моба - (защита / 2)
         if (1 > dmg_to_hero) { //минимум 1 урон
             dmg_to_hero = 1;
+        }
+        if (dmg_to_hero > (*p).stats.max_dmg_taken) { // если монстр побил рекорд по удару в героя
+        (*p).stats.max_dmg_taken = dmg_to_hero; // запись рекорда полученного урона
         }
         (*p).hp -= dmg_to_hero; //отнимаем хп герою
         sprintf(last_event, "Битва: вы нанесли %d урона (у монстра %d/%d HP). Он ударил в ответ на %d...", dmg_to_mob, (*g).entities[idx].hp, (*g).entities[idx].max_hp, dmg_to_hero);
@@ -242,6 +251,9 @@ void move_monsters(GameMap *g, Player *p, int *monster_dmg) { //ход монс�
         if (mx == (*g).hero_xpos && my == (*g).hero_ypos) { //если монстр шагает на клетку игрока
             int dmg = (*g).entities[i].attack - (total_defense / 2); //урон = урон атакующего - (защита защищающегося / 2)
             if (dmg < 1) dmg = 1; //не менее 1 урона
+            if (dmg > (*p).stats.max_dmg_taken) { // запись рекорда полученного урона ходящим мобом
+            (*p).stats.max_dmg_taken = dmg;
+            }
             (*p).hp -= dmg; //наносим первый удар игроку
             *monster_dmg += dmg; //записываем сколько урона нанёс монстр
             continue;

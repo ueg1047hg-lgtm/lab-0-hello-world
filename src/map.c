@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "map.h" //map.h для работы функций
+#include <time.h> //реальное время
 
 char **dedicated_map(int x_height_map, int y_width_map) { //создаём функцию с x и y размерами карты(успех = указатель на указатель(главный адрес), провал = NULL)
     //принимает x,y
@@ -206,8 +207,13 @@ int move_hero(GameMap *g, int dx, int dy) {    //возвращает 0 = (не�
 }
 
 
-void change_location(GameMap *g, Player *p, GameTime *t) { // переход между лесом и пещерой
-    //принимаем карту мира, игрока, игровое время
+void change_location(GameMap *g, Player *p, GameTime *t, time_t *floor_start) { // переход между лесом и пещерой
+    //принимаем карту мира, игрока, игровое время, начало этажа
+    int elapsed = (int)difftime(time(NULL), *floor_start); //сколько сек. потратили на этаж
+    if ((*p).stats.min_floor_time == -1 || elapsed < (*p).stats.min_floor_time) { //если 1 этаж или новый рекорд
+        (*p).stats.min_floor_time = elapsed; //записываем рекорд скорости этажа
+    }
+
     free_entities((*g).entities); // вызываем функцию по очистке существ
     (*g).entities = NULL;
     free_map((*g).net, (*g).x_height_map); // вызываем функцию по очистке карты
@@ -217,6 +223,8 @@ void change_location(GameMap *g, Player *p, GameTime *t) { // переход м�
     } else { // если были в пещере, то выходим в лес
         generate_forest(g); //вызываем функцию генерировать лес
     }
+
+    *floor_start = time(NULL); //запуск таймер для нового этажа
 
     if ((*p).activate_relic.type == relic_boots) { // сапоги-скороходы тратят 1 стамину
         (*p).stamina -= 1;
@@ -237,6 +245,9 @@ void change_location(GameMap *g, Player *p, GameTime *t) { // переход м�
     (*p).gold += reward;
 
     if ((*g).in_cave == 1) { // если спустились в пещеру
+        if ((*g).depth > (*p).stats.max_depth) { //если спустились глубже прежнего рекорда
+            (*p).stats.max_depth = (*g).depth; //записываем макс. глубину в стату
+        }
         printf("Вы спустились в пещеру... Глубина: %d\n", (*g).depth);
         my_pause();
         chance_relic(p); // функция шанс найти реликвию
@@ -327,8 +338,8 @@ int exit_or_escape(GameMap *g, Player *p, char walk) { // выход или по
 }
 
 
-void process_step(GameMap *g, Player *p, GameTime *t, int dx, int dy, char (*item_names)[32], char *last_event, int *monster_dmg) { // обработка шага
-    //принимаем карту мира, игрока, игровое время, x, y, предметы, последнее событие, урон монстра
+void process_step(GameMap *g, Player *p, GameTime *t, int dx, int dy, char (*item_names)[32], char *last_event, int *monster_dmg, time_t *floor_start) { // обработка шага
+    //принимаем карту мира, игрока, игровое время, x, y, предметы, последнее событие, урон монстра, время этажа начала
     int result = move_hero(g, dx, dy); //вызываем функцию движения героя
 
     if (result == 0) { // нельзя идти
@@ -342,6 +353,7 @@ void process_step(GameMap *g, Player *p, GameTime *t, int dx, int dy, char (*ite
         if ((*p).activate_relic.type == relic_rock && (*p).max_hp > (*p).hp) { //если камень тролля и макс хп > хп
             (*p).hp += 1; //хп+1
         }
+        (*p).stats.steps++; // +1 к шагам стате героя
         (*p).x = (*g).hero_xpos; //обновляем координаты игрока x
         (*p).y = (*g).hero_ypos; //обновляем координаты игрока y
         strcpy(last_event, "Вы сделали шаг.");
@@ -353,7 +365,7 @@ void process_step(GameMap *g, Player *p, GameTime *t, int dx, int dy, char (*ite
             move_monsters(g, p, monster_dmg); //функция с ходом моба
         }
     } else if (result == 2) { // смена локации
-        change_location(g, p, t); //функция смены локации
+        change_location(g, p, t, floor_start); //функция смены локации
     }
 }
 
@@ -381,6 +393,7 @@ void adventure(GameMap *g, Player *p, GameTime *t, char (*item_names)[32]) { // 
     int monster_dmg = 0; //дамаг моба пока 0
 
     generate_forest(g); //создаём лес
+    time_t floor_start = time(NULL); //таймер начала этажа
     int running = 1; //пока идём
     char walk; //для ввода
 
@@ -417,7 +430,7 @@ void adventure(GameMap *g, Player *p, GameTime *t, char (*item_names)[32]) { // 
             continue;
         }
 
-        process_step(g, p, t, dx, dy, item_names, last_event, &monster_dmg); //функция, обрабатываем шаг
+        process_step(g, p, t, dx, dy, item_names, last_event, &monster_dmg, &floor_start); //функция, обрабатываем шаг
         if (check_end_adventure(p, t) == 1) { //проверка всё ли норм с условиями путешествия
             running = 0; //всё плохо, приключению приходит конец
         }
