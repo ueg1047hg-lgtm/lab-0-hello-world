@@ -38,6 +38,10 @@ Player* create_player(void) { // возвращает адрес на игрок
     (*p).activate_relic.type = relic_flag; //тип реликвии 0, т.е. нет амулета
     strcpy((*p).activate_relic.name, "Отсутствует"); //копируем имя амулета как "отсутствует"
 
+    (*p).stats = (Stats){0}; // обнуляем всю стату
+    (*p).stats.min_floor_time = -1; // -1 - рекорда этажа нет
+    (*p).stats.session_start = time(NULL); // запись времени сессии
+
     return p; // Возвращаем адрес игрока после создания
 }
 
@@ -71,6 +75,7 @@ void delete_player(Player *p) { //удаляет игрока + освобожд
     if (p == NULL) { //если пустой то пропускаем
         return;
     }
+    show_stats(p); //вывод статы перед удалением
     free(p); //освобождаем память для коробки игрока
     printf("Память структуры по адресу %p освобождена\n", (void*)p); //отчёт
 }
@@ -329,3 +334,30 @@ void chance_relic(Player *p) { //шанс на выпадение реликви
     }
 }
 
+
+void show_stats(Player *p) { //вывод статистики персонажа
+    // принимает игрока
+    if (p == NULL) { //защита
+        printf("ОШИБКА: Персонажа нет...\n");
+        return;
+    }
+
+    int current_session = (int)difftime(time(NULL), (*p).stats.session_start); // сколько секунд идёт сессия
+    int full_time = (*p).stats.total_play_time + current_session; // общее время с учётом прошлых сессий
+
+    printf("\nСтатистика фермера %s:\n", (*p).name);
+    printf("Сделано шагов в походах: %d\n", (*p).stats.steps);
+    printf("Добыто ресурсов и кустов: %d\n", (*p).stats.resources_mined);
+    printf("Убито монстров: %d\n", (*p).stats.monsters_killed);
+    printf("Максимальная глубина пещеры: %d\n", (*p).stats.max_depth);
+    printf("Макс. нанесённый урон за удар: %d\n", (*p).stats.max_dmg_dealt);
+    printf("Макс. полученный урон за удар: %d\n", (*p).stats.max_dmg_taken);
+
+    if ((*p).stats.min_floor_time == -1) {
+        printf("Рекорд скорости этажа: отсутствует\n");
+    } else {
+        printf("Рекорд скорости этажа: %d сек.\n", (*p).stats.min_floor_time);
+    }
+
+    printf("Общее время в игре: %d сек. (%d мин.)\n", full_time, full_time / 60);
+}
