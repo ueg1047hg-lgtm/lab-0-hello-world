@@ -1,22 +1,22 @@
 #ifndef MAP_H //защита от двойного объявления
 #define MAP_H //защита от двойного объявления
-#include "player.h" //player.h для работы функций
-#include "utils.h" //utils.h для работы функций
-#include "entity.h" //entity.h для работы функций
+#include "player.h" //коробка игрока
+#include "utils.h" //время и помощники
+#include "entity.h" //сущности на карте
 #define GOLD_CONST 10 //константа для золота
 
 typedef struct GameMap {    //коробка данных про карту
-    char **net;   // сетка карты(указатель на указатель)
-    int x_height_map;       // Высота сетки x
-    int y_width_map;       // ширина сетки y
-    int hero_xpos;   // позиция чела высота x
-    int hero_ypos;   // позиция чела ширина y
-    int in_cave;    // пещера или нет
+    char **net;   //сетка карты, указатель на указатель
+    int x_height_map;       //высота сетки по x
+    int y_width_map;       //ширина сетки по y
+    int hero_xpos;   //позиция героя по x
+    int hero_ypos;   //позиция героя по y
+    int in_cave;    //в пещере или нет
     int depth;      //глубина
-    int journey_cards;  //карты пройденные
-    Entity *entities; //массив сущностей на этаже (указатель)
-    int entity_count; //сколько всего сущностей на этаже
-    int mined_count; //сколько ресов добыто за поход
+    int journey_cards;  //сколько карт пройдено
+    Entity *entities; //массив сущностей на этаже
+    int entity_count; //сколько всего сущностей
+    int mined_count; //сколько ресурсов добыто за поход
     int killed_count; //сколько монстров убито
 } GameMap;
 

@@ -2,76 +2,77 @@
 #include <stdlib.h> //malloc, free
 #include <string.h> //strcpy, strcspn
 #include <time.h> //time, localtime, strftime
-#include "save.h" //save.h для работы функций
+#include "save.h" //коробки и объявления функций сохранения
 
 const char* get_slot_filename(int slot) { //возвращает имя файла по номеру слота (1..3)
     //принимает номер слота
     if (slot == 1) return "slot1.sav";
     if (slot == 2) return "slot2.sav";
     if (slot == 3) return "slot3.sav";
+    return "slot1.sav";
 }
 
 
-void print_one_slot(int slot) { //выводит инфу про один слот сохранения
+void print_one_slot(int slot) { //выводим инфу про один слот сохранения
     //принимает номер слота
     const char *fname = get_slot_filename(slot); //берём имя файла слота
-    FILE *file = fopen(fname, "r"); //открываем файл в формате чтения (read)
-    if (file == NULL) { //если файла нет
+    FILE *file = fopen(fname, "r"); //открываем файл на чтение
+    if (file == NULL) { //файла нет
         printf("  [Слот %d]: ПУСТО!\n", slot);
         return;
     }
 
-    char saved_date[32]; //массив под дату и время сохранения
-    char name[32]; //массив под имя фермера
+    char saved_date[32]; //сюда читаем дату и время сохранения
+    char name[32]; //сюда имя фермера
     int day, hour, hp, max_hp, stamina, max_stamina, gold;
 
-    if (fgets(saved_date, sizeof(saved_date), file) == NULL || //читаем дату из файла
-        fgets(name, sizeof(name), file) == NULL || //читаем имя из файла
-        fscanf(file, "%d %d %d %d %d %d %d", &day, &hour, &hp, &max_hp, &stamina, &max_stamina, &gold) != 7) { //читаем 7 чисел
-        printf("  [Слот %d]: ФАЙЛ ПОВРЕЖДЁН\n", slot); //защита от битого файла
+    if (fgets(saved_date, sizeof(saved_date), file) == NULL || //читаем дату
+        fgets(name, sizeof(name), file) == NULL || //читаем имя
+        fscanf(file, "%d %d %d %d %d %d %d", &day, &hour, &hp, &max_hp, &stamina, &max_stamina, &gold) != 7) { //читаем семь чисел
+        printf("  [Слот %d]: ФАЙЛ ПОВРЕЖДЁН\n", slot); //файл битый, сообщаем
         fclose(file); //закрыли файл
         return;
     }
 
     saved_date[strcspn(saved_date, "\n")] = '\0'; //убираем enter из даты
-    name[strcspn(name, "\n")] = '\0'; //убираем enter из имени
+    name[strcspn(name, "\n")] = '\0'; //и из имени
     fclose(file); //закрыли файл
 
-    printf("  [Слот %d]: %s | День %d | Золото: %d | Сохранено: %s\n", slot, name, day, gold, saved_date); //вывод превью
+    printf("  [Слот %d]: %s | День %d | Золото: %d | Сохранено: %s\n", slot, name, day, gold, saved_date); //показываем превью
 }
 
 
-void show_slots_preview(void) { //сканирует и выводит все 3 слота
+void show_slots_preview(void) { //сканируем и выводим все три слота
     printf("\nСлоты сохранений:\n");
-    for (int i = 1; i <= 3; i++) { //перебор
-        print_one_slot(i); //вызываем функцию вывода одного слота
+    for (int i = 1; i <= 3; i++) { //пробегаем слоты
+        print_one_slot(i); //печатаем один слот
     }
 }
 
 
-int save_to_file(const char *filename, Player *p, GameTime *t) { //записывает данные в файл (успех = 1, провал = 0)
-    //принимает имя файла, коробку игрока, коробку времени
+int save_to_file(const char *filename, Player *p, GameTime *t) { //пишем данные в файл: 1 = успех, 0 = провал
+    //принимает имя файла, коробку игрока и коробку времени
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет, некого сохранять...\n");
         return 0;
     }
 
-    FILE *file = fopen(filename, "w"); //открыли файл в формате записи (Write)
+    FILE *file = fopen(filename, "w"); //открываем файл на запись
     if (file == NULL) { //защита
         printf("ОШИБКА: Не удалось открыть файл %s для записи!\n", filename);
         return 0;
     }
 
     time_t now = time(NULL); //текущее время в секундах
-    struct tm *tm_info = localtime(&now); //переводим секунды в нормальную дату и время
-    char date_buf[32]; //массив под красивую строку даты
-    strftime(date_buf, sizeof(date_buf), "%Y-%m-%d %H:%M", tm_info); //записываем год-месяц-день час:минута
+    struct tm *tm_info = localtime(&now); //превращаем секунды в нормальную дату
+    char date_buf[32]; //сюда собираем красивую строку даты
+    strftime(date_buf, sizeof(date_buf), "%Y-%m-%d %H:%M", tm_info); //получаем год-месяц-день час:минута
 
-    int current_session = (int)difftime(now, (*p).stats.session_start); //сколько секунд длится текущая игра
+    int current_session = (int)difftime(now, (*p).stats.session_start); //сколько секунд идёт текущая игра
     int total_time_to_save = (*p).stats.total_play_time + current_session; //складываем старое время и текущее
 
-    fprintf(file, "%s\n", date_buf); //пишем дату сохранения в файл
-    fprintf(file, "%s\n", (*p).name); //пишем имя фермера в файл
+    fprintf(file, "%s\n", date_buf); //пишем дату сохранения
+    fprintf(file, "%s\n", (*p).name); //пишем имя фермера
 
     fprintf(file, "%d %d %d %d %d %d %d %d %d %d %d\n", //пишем время мира и все статы из коробки игрока
             (*t).day, (*t).hour,
@@ -79,10 +80,10 @@ int save_to_file(const char *filename, Player *p, GameTime *t) { //записы�
             (*p).gold, (*p).attack, (*p).defense, (*p).x, (*p).y);
 
     fprintf(file, "%d\n", (int)(*p).activate_relic.type); //пишем тип активного амулета
-    fprintf(file, "%s\n", (*p).activate_relic.name); //пишем имя активного амулета
+    fprintf(file, "%s\n", (*p).activate_relic.name); //и его имя
 
-    for (int i = 0; i < MAX_ITEMS; i++) { //перебор до макс предметов
-        fprintf(file, "%d %d\n", (*p).inventory[i], (*p).inventory_id[i]); //пишем кол-во и айди предмета из каждого слота
+    for (int i = 0; i < MAX_ITEMS; i++) { //пробегаем до максимума предметов
+        fprintf(file, "%d %d\n", (*p).inventory[i], (*p).inventory_id[i]); //пишем количество и айди из каждого слота
     }
 
     fprintf(file, "%d %d %d %d %d %d %d %d\n", //пишем всю коробку статистики Stats
@@ -97,37 +98,37 @@ int save_to_file(const char *filename, Player *p, GameTime *t) { //записы�
 
     fclose(file); //закрыли файл
     printf("Игра успешно сохранена в %s!\n", filename);
-    return 1; //возвращаем 1
+    return 1; //успех
 }
 
 
-Player* load_from_file(const char *filename, Player *old_p, GameTime *t) { //загрузка из файла (успех = адрес нового игрока, провал = old_p)
-    //принимает имя файла, старого игрока, коробку времени
-    FILE *file = fopen(filename, "r"); //открыли файл в формате чтения (Read)
+Player* load_from_file(const char *filename, Player *old_p, GameTime *t) { //загрузка из файла: успех = новый игрок, провал = old_p
+    //принимает имя файла, старого игрока и коробку времени
+    FILE *file = fopen(filename, "r"); //открываем файл на чтение
     if (file == NULL) { //защита
         printf("ОШИБКА: Файл сохранения %s не найден!\n", filename);
         return old_p; //возвращаем старого героя без изменений
     }
 
-    Player *new_p = (Player*)malloc(sizeof(Player)); //выделяем память под нового игрока в куче
-    if (new_p == NULL) { //защита на память
+    Player *new_p = (Player*)malloc(sizeof(Player)); //берём память под нового игрока
+    if (new_p == NULL) { //память не дали
         printf("ОШИБКА: Нехватка памяти при загрузке!\n");
         fclose(file); //закрыли файл
         return old_p;
     }
 
-    char date_buf[32]; //временный буфер для пропуска строки с датой
+    char date_buf[32]; //временный буфер, чтобы пропустить строку с датой
     if (fgets(date_buf, sizeof(date_buf), file) == NULL || //читаем дату
-        fgets((*new_p).name, 32, file) == NULL) { //читаем имя в новую коробку игрока
+        fgets((*new_p).name, 32, file) == NULL) { //читаем имя прямо в новую коробку игрока
         printf("ОШИБКА: Файл %s повреждён (ошибка чтения заголовка)!\n", filename);
-        free(new_p); //чистим память, раз файл битый
+        free(new_p); //файл битый, чистим память
         fclose(file); //закрыли файл
         return old_p;
     }
-    (*new_p).name[strcspn((*new_p).name, "\n")] = '\0'; //меняем enter на \0
+    (*new_p).name[strcspn((*new_p).name, "\n")] = '\0'; //меняем enter на конец строки
 
-    int day, hour; //временные переменные для времени мира
-    if (fscanf(file, "%d %d %d %d %d %d %d %d %d %d %d", //читаем 11 чисел в новую коробку игрока
+    int day, hour; //временные переменные под время мира
+    if (fscanf(file, "%d %d %d %d %d %d %d %d %d %d %d", //читаем одиннадцать чисел
                &day, &hour,
                &(*new_p).hp, &(*new_p).max_hp, &(*new_p).stamina, &(*new_p).max_stamina,
                &(*new_p).gold, &(*new_p).attack, &(*new_p).defense, &(*new_p).x, &(*new_p).y) != 11) {
@@ -138,7 +139,7 @@ Player* load_from_file(const char *filename, Player *old_p, GameTime *t) { //з�
     }
 
     int relic_type_int; //временная переменная под тип реликвии
-    if (fscanf(file, "%d\n", &relic_type_int) != 1 || //читаем тип реликвии
+    if (fscanf(file, "%d\n", &relic_type_int) != 1 || //читаем тип
         fgets((*new_p).activate_relic.name, 32, file) == NULL) { //читаем имя реликвии
         printf("ОШИБКА: Файл %s повреждён (ошибка реликвии)!\n", filename);
         free(new_p); //чистим память
@@ -148,8 +149,8 @@ Player* load_from_file(const char *filename, Player *old_p, GameTime *t) { //з�
     (*new_p).activate_relic.type = (RelicEffect)relic_type_int; //записываем тип в коробку реликвии
     (*new_p).activate_relic.name[strcspn((*new_p).activate_relic.name, "\n")] = '\0'; //убираем enter
 
-    for (int i = 0; i < MAX_ITEMS; i++) { //перебор по 10 слотам инвентаря
-        if (fscanf(file, "%d %d", &(*new_p).inventory[i], &(*new_p).inventory_id[i]) != 2) { //читаем кол-во и айди
+    for (int i = 0; i < MAX_ITEMS; i++) { //пробегаем десять слотов инвентаря
+        if (fscanf(file, "%d %d", &(*new_p).inventory[i], &(*new_p).inventory_id[i]) != 2) { //читаем количество и айди
             printf("ОШИБКА: Файл %s повреждён (ошибка инвентаря)!\n", filename);
             free(new_p); //чистим память
             fclose(file); //закрыли файл
@@ -157,7 +158,7 @@ Player* load_from_file(const char *filename, Player *old_p, GameTime *t) { //з�
         }
     }
 
-    if (fscanf(file, "%d %d %d %d %d %d %d %d", //читаем 8 показателей статистики в коробку Stats
+    if (fscanf(file, "%d %d %d %d %d %d %d %d", //читаем восемь показателей в коробку Stats
                &(*new_p).stats.steps,
                &(*new_p).stats.resources_mined,
                &(*new_p).stats.monsters_killed,
@@ -174,62 +175,67 @@ Player* load_from_file(const char *filename, Player *old_p, GameTime *t) { //з�
 
     fclose(file); //закрыли файл
 
-    if (old_p != NULL) { //если старый персонаж был создан в этой сессии
-        delete_player(old_p); //удаляем старого героя и освобождаем его память
+    if (old_p != NULL) { //старый персонаж был создан в этой сессии
+        delete_player(old_p); //удаляем его и освобождаем память
     }
 
     (*t).day = day; //записываем день в коробку времени
-    (*t).hour = hour; //записываем час в коробку времени
-    (*new_p).stats.session_start = time(NULL); //засекаем время старта новой сессии
+    (*t).hour = hour; //и час
+
+    (*new_p).stats.session_start = time(NULL); //засекаем старт новой сессии
 
     printf("Персонаж %s успешно загружен из %s!\n", (*new_p).name, filename);
-    return new_p; //возвращаем адрес нового игрока
+    return new_p; //отдаём адрес нового игрока
 }
 
 
 void save_game_menu(Player *p, GameTime *t) { //меню выбора слота 1-3 для сохранения
-    //принимает игрока, коробку времени
+    //принимает игрока и коробку времени
     if (p == NULL) { //защита
         printf("ОШИБКА: Персонажа нет...\n");
         return;
     }
-    show_slots_preview(); //показываем 3 слота
+    show_slots_preview(); //показываем три слота
     printf("Выберите слот для сохранения (1-3, 0 - отмена): ");
     int slot;
-    if (scanf("%d", &slot) != 1) { //если ввели не число
-        scanf("%*s"); //очистка буфера
+    if (scanf("%d", &slot) != 1) { //ввели не число
+        scanf("%*s"); //чистим буфер
         printf("Неверное значение!\n");
         return;
     } //защита
-    if (slot == 0) { //если отмена
+
+    if (slot == 0) { //отмена
         printf("Отмена сохранения.\n");
         return;
     }
-    if (slot < 1 || slot > 3) { //если слот не от 1 до 3
+
+    if (slot < 1 || slot > 3) { //слот не от 1 до 3
         printf("Нет такого слота!\n");
         return;
-    } //2 защита
-    save_to_file(get_slot_filename(slot), p, t); //вызываем функцию записи в нужный слот
+    } //вторая защита
+    save_to_file(get_slot_filename(slot), p, t); //пишем в нужный слот
 }
 
 
-Player* load_game_menu(Player *old_p, GameTime *t) { //меню выбора слота 1-3 для загрузки (возвращает адрес игрока)
-    //принимает старого игрока, коробку времени
-    show_slots_preview(); //показываем 3 слота
+Player* load_game_menu(Player *old_p, GameTime *t) { //меню выбора слота 1-3 для загрузки, отдаём адрес игрока
+    //принимает старого игрока и коробку времени
+    show_slots_preview(); //показываем три слота
     printf("Выберите слот для загрузки (1-3, 0 - отмена): ");
     int slot;
-    if (scanf("%d", &slot) != 1) { //если ввели не число
-        scanf("%*s"); //очистка буфера
+    if (scanf("%d", &slot) != 1) { //ввели не число
+        scanf("%*s"); //чистим буфер
         printf("Неверное значение!\n");
         return old_p;
     } //защита
-    if (slot == 0) { //если отмена
+
+    if (slot == 0) { //отмена
         printf("Отмена загрузки.\n");
         return old_p;
     }
-    if (slot < 1 || slot > 3) { //если слот не от 1 до 3
+
+    if (slot < 1 || slot > 3) { //слот не от 1 до 3
         printf("Нет такого слота!\n");
         return old_p;
-    } //2 защита
-    return load_from_file(get_slot_filename(slot), old_p, t); //вызываем функцию загрузки из нужного слота
+    } //вторая защита
+    return load_from_file(get_slot_filename(slot), old_p, t); //читаем из нужного слота
 }
