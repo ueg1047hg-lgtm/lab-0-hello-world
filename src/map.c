@@ -124,7 +124,6 @@ void draw_map(GameMap *g, Player *p, char *last_event, int monster_dmg) {       
     //принимает коробку мира, игрока, последнее событие и урон моба
     skip_not_pause();
     printf("\n");
-    
     for (int i = 0; i != (*g).x_height_map; i++) {       //цикл по x
         for (int j = 0; j != (*g).y_width_map; j++) {      //внутри цикл по y
             int idx = find_entity((*g).entities, (*g).entity_count, i, j); //ищем, есть ли на клетке сущность

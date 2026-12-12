@@ -31,7 +31,7 @@ void menu(Player *hero) {                                              //рис�
     printf("  [0]  Выход\n");
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { //кол-во аргументов, массив аргументов
     srand(time(NULL));             //рандом цепляем ко времени, иначе последовательность будет одна и та же
     SetConsoleCP(65001); //включаем русский язык на ввод
     SetConsoleOutputCP(65001); //и на вывод тоже
