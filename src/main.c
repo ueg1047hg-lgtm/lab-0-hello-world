@@ -44,7 +44,7 @@ int main(int argc, char *argv[]) {
     if (argc > 1) { //если при запуске сунули имя файла сохранения
         printf("Загружаем профиль из файла: %s\n", argv[1]);
         hero = load_from_file(argv[1], hero, &time); //сразу поднимаем героя и время из файла
-        my_pause();
+        getchar();
     }
     int pick = -1; //выбор пока -1
     while (pick != 0) {
