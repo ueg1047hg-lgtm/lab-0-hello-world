@@ -43,7 +43,7 @@ void free_map(char **map, int x_height_map) {  //чистим карту
     }
 
     free(map);        //освобождаем массив указателей
-    printf("Память структуры по адресу %p освобождена\n", (void*)map); //отчитываемся
+    printf("Память карты по адресу %p освобождена\n", (void*)map); //отчитываемся
 }
 
 
@@ -122,7 +122,7 @@ void generate_cave(GameMap *g) {                     //генерируем пе
 
 void draw_map(GameMap *g, Player *p, char *last_event, int monster_dmg) {       //рисуем карту на экране
     //принимает коробку мира, игрока, последнее событие и урон моба
-    printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
+    skip_not_pause();
     printf("\n");
     
     for (int i = 0; i != (*g).x_height_map; i++) {       //цикл по x
@@ -452,5 +452,6 @@ void adventure(GameMap *g, Player *p, GameTime *t, char (*item_names)[32]) { //�
     (*g).entities = NULL;
     free_map((*g).net, (*g).x_height_map); //освобождаем карту
     (*g).net = NULL;
+    printf("\n");
     printf("Память карты очищена. Возврат в меню.\n");
 }
